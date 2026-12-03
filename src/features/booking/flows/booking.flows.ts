@@ -22,6 +22,7 @@ function addressErrors(a: AddressDraft, label: string): string[] {
   const floor = Number(a.floor)
   if (a.floor.trim() === '' || !Number.isInteger(floor) || floor < -10 || floor > 200) out.push(`أدخل رقم طابق صحيح بين -١٠ و٢٠٠ في ${label}.`)
   if (a.hasElevator === null) out.push(`حدد هل يوجد مصعد في ${label}.`)
+  if (!a.propertyType) out.push(`حدد نوع العقار في ${label}.`)
   return out
 }
 

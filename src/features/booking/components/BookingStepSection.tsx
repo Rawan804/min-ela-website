@@ -10,12 +10,13 @@ interface Props {
   errors: string[]
   /** Only the latest visible step shows its continue button. */
   continueLabel?: string
-  onContinue?: () => void
+  onContinue?: () => void | Promise<void>
+  isSaving?: boolean
   children: ReactNode
 }
 
 /** The shared Figma "card section". Fade-only entrance so no layout shift happens when a step appears. */
-export default function BookingStepSection({ id, number, title, subtitle, errors, continueLabel, onContinue, children }: Props) {
+export default function BookingStepSection({ id, number, title, subtitle, errors, continueLabel, onContinue, isSaving = false, children }: Props) {
   return (
     <motion.section id={`step-${id}`} className="bk-section" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
       <h2 className="bk-section__title">{toArabicDigits(number)}. {title}</h2>
@@ -26,7 +27,9 @@ export default function BookingStepSection({ id, number, title, subtitle, errors
       )}
       {onContinue && (
         <div className="bk-section__footer">
-          <button type="button" className="bk-btn-navy bk-btn-action" onClick={onContinue}>{continueLabel ?? 'متابعة'}</button>
+          <button type="button" className="bk-btn-navy bk-btn-action" onClick={() => void onContinue()} disabled={isSaving}>
+            {isSaving ? 'جارٍ حفظ المسودة…' : continueLabel ?? 'متابعة'}
+          </button>
         </div>
       )}
     </motion.section>

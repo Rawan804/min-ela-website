@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import MapPicker from './MapPicker'
 import NumericInput from './NumericInput'
 import RadioRow from './RadioRow'
-import type { AddressDraft } from '../types/booking.types'
+import type { AddressDraft, AddressPropertyType } from '../types/booking.types'
 import { getLocationLabel } from '../utils/locationLabel'
 import { useAuthStore } from '../../../app/store/useAuthStore'
 import { getAddresses } from '../../catalog/api/catalogApi'
@@ -29,6 +29,7 @@ export default function AddressCard({ id, title, value, onChange }: Props) {
           setSelectedAddressId(event.target.value)
           if (!address) return
           onChange({
+            addressId: address.id,
             location: {
               formattedAddress: `${address.addressLine}${address.building ? `، ${address.building}` : ''}`,
               latitude: address.latitude,
@@ -41,6 +42,7 @@ export default function AddressCard({ id, title, value, onChange }: Props) {
             },
             floor: String(address.floorNo),
             hasElevator: address.elevatorType !== 'NONE',
+            propertyType: address.propertyType,
           })
         }}>
           <option value="">{savedAddresses.isPending ? 'جارٍ تحميل العناوين…' : 'اختر عنواناً محفوظاً'}</option>
@@ -64,7 +66,23 @@ export default function AddressCard({ id, title, value, onChange }: Props) {
         <RadioRow legend="يوجد مصعد؟" value={value.hasElevator === null ? null : value.hasElevator ? 'yes' : 'no'}
           options={[{ value: 'yes', label: 'نعم' }, { value: 'no', label: 'لا' }]} onChange={(v) => onChange({ ...value, hasElevator: v === 'yes' })} />
       </div>
-      <MapPicker open={open} title={title} location={value.location} onClose={() => setOpen(false)} onConfirm={(location) => { setSelectedAddressId(''); onChange({ ...value, location }) }} />
+      <label className="bk-label-wrap">
+        <span className="bk-label">نوع العقار</span>
+        <select className="bk-field bk-field--input" required value={value.propertyType ?? ''} onChange={(event) => onChange({
+          ...value,
+          propertyType: (event.target.value || null) as AddressPropertyType | null,
+        })}>
+          <option value="">اختر نوع العقار</option>
+          <option value="APARTMENT">شقة</option>
+          <option value="HOUSE">منزل</option>
+          <option value="VILLA">فيلا</option>
+          <option value="OFFICE">مكتب</option>
+          <option value="WAREHOUSE">مستودع</option>
+          <option value="SHOP">متجر</option>
+          <option value="OTHER">أخرى</option>
+        </select>
+      </label>
+      <MapPicker open={open} title={title} location={value.location} onClose={() => setOpen(false)} onConfirm={(location) => { setSelectedAddressId(''); onChange({ ...value, addressId: undefined, propertyType: null, location }) }} />
     </div>
   )
 }

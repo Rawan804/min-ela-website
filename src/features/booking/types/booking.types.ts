@@ -21,7 +21,14 @@ export interface BookingLocation {
   governorateName?: string
   isCovered?: boolean
 }
-export interface AddressDraft { location: BookingLocation | null; floor: string; hasElevator: boolean | null }
+export type AddressPropertyType = 'APARTMENT' | 'HOUSE' | 'VILLA' | 'OFFICE' | 'WAREHOUSE' | 'SHOP' | 'OTHER'
+export interface AddressDraft {
+  location: BookingLocation | null
+  floor: string
+  hasElevator: boolean | null
+  propertyType: AddressPropertyType | null
+  addressId?: string
+}
 export interface SlotDraft { date: string; window: Window | null }
 export interface CalculatorDraft { category: PackagePropertyCategory | null; rooms: number; density: CalculatorDensity | null }
 export interface StorageDraft { requested: boolean | null; days: number }
