@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import axios from 'axios'
 import { getErrorMessage } from '../../../shared/services/axiosError'
 import { useBookingStore } from '../../../app/store/useBookingStore'
 import { useAuthStore } from '../../../app/store/useAuthStore'
@@ -13,6 +14,13 @@ import { bookingDataFromDraft, confirmedStepsFor } from '../utils/draftBooking'
 type SessionState = 'checking' | 'unauthenticated' | 'existing' | 'ready' | 'error'
 
 function messageFor(reason: unknown) {
+  if (
+    axios.isAxiosError(reason) &&
+    reason.response?.status === 404 &&
+    reason.config?.url?.includes('/v1/orders')
+  ) {
+    return 'تعذّر الوصول إلى طلب Orders في الخادم (404). قد تكون مسارات Orders غير مفعّلة، أو أن الخدمة/المسودة غير موجودة؛ تحقق من نشر المسار والخدمة المختارة.'
+  }
   return reason instanceof Error && !('response' in reason)
     ? reason.message
     : getErrorMessage(reason)
