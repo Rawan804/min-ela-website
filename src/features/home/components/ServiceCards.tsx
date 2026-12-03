@@ -1,26 +1,36 @@
 import { Link } from 'react-router-dom'
 import { StaggerGroup, StaggerItem } from '../../../shared/components/Reveal'
 import { cardHover } from '../../../shared/animations/variants'
-import { SERVICE_HIGHLIGHTS } from '../constants'
+import { useServices } from '../../catalog/hooks/useCatalog'
+import { serviceIdFromSlug } from '../../booking/constants'
 
 export default function ServiceCards() {
+  const services = useServices()
+  const items = (services.data ?? []).flatMap((service) => {
+    const id = serviceIdFromSlug(service.slug)
+    return id ? [{ service, id }] : []
+  })
+
   return (
     <section dir="rtl" className="service-strip relative z-10 mx-auto">
       <StaggerGroup className="service-strip-inner grid grid-cols-1 bg-cream shadow-md sm:grid-cols-2 lg:grid-cols-4">
-        {SERVICE_HIGHLIGHTS.map(({ title, description }, i) => (
+        {items.map(({ service, id }, i) => (
           <StaggerItem
-            key={title}
+            key={service.id}
             whileHover={cardHover}
             className="service-card text-center transition-colors hover:bg-cream"
           >
             <span className="block text-3xl font-extrabold text-coral">{i + 1}</span>
-            <h3 className="mt-2 text-lg font-extrabold">{title}</h3>
-            <p className="mt-2 text-xs leading-6">{description}</p>
-            <Link to="/book" className="mt-3 inline-block text-sm font-bold">
+            <h3 className="mt-2 text-lg font-extrabold">{service.nameAr}</h3>
+            <p className="mt-2 text-xs leading-6">{service.description}</p>
+            <Link to={`/book/${id}`} className="mt-3 inline-block text-sm font-bold">
               ← اكتشف الخدمة
             </Link>
           </StaggerItem>
         ))}
+        {services.isPending && <p role="status" className="col-span-full p-5 text-center text-sm">جارٍ تحميل الخدمات…</p>}
+        {services.isError && <p role="alert" className="col-span-full p-5 text-center text-sm text-coral">تعذر تحميل الخدمات من الخادم. <button type="button" className="underline" onClick={() => void services.refetch()}>إعادة المحاولة</button></p>}
+        {services.isSuccess && items.length === 0 && <p role="status" className="col-span-full p-5 text-center text-sm">لا توجد خدمات منشورة حالياً.</p>}
       </StaggerGroup>
     </section>
   )

@@ -11,7 +11,7 @@ export const createInitialData = (): BookingData => ({
   route: { origin: emptyAddress(), destination: emptyAddress() },
   moveSlot: EMPTY_SLOT,
   storage: { requested: null, days: 7 },
-  sizeMode: null,
+  sizeMode: 'known',
   tripCount: 1,
   expertSlot: EMPTY_SLOT,
   selectedPackage: null,

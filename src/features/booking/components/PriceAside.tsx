@@ -1,29 +1,28 @@
 import { useBookingStore } from '../../../app/store/useBookingStore'
 import { SERVICE_NAMES } from '../constants'
-import { SERVICE_CONTENT } from '../content'
 import { useQuoteActions } from '../hooks/useQuoteActions'
 import type { BookingData, ServiceId } from '../types/booking.types'
 import { formatMoney, toArabicDigits } from '../utils/bookingSchedule'
 
-function subtitleFor(service: ServiceId, d: BookingData) {
-  if ((service === 'boxes' || service === 'boxes-move') && d.boxCount > 0) return `${SERVICE_NAMES[service]} · ${toArabicDigits(d.boxCount)} صندوقًا`
-  if (service === 'furniture' && d.sizeMode === 'known') return `نقل الأثاث · ${toArabicDigits(d.tripCount)} نقلات بالشاحنة`
+function subtitleFor(service: ServiceId, d: BookingData, serviceLabel: string) {
+  if ((service === 'boxes' || service === 'boxes-move') && d.boxCount > 0) return `${serviceLabel} · ${toArabicDigits(d.boxCount)} صندوقًا`
+  if (service === 'furniture' && d.sizeMode === 'known') return `${serviceLabel} · ${toArabicDigits(d.tripCount)} نقلات بالشاحنة`
   if (service === 'full' && d.selectedPackage) return `${d.selectedPackage.name}`
-  return SERVICE_NAMES[service]
+  return serviceLabel || SERVICE_NAMES[service]
 }
 
 /** "عرض سعرك" card. No price is shown until the user confirms the order and the server answers with a quote. */
-export default function PriceAside({ service }: { service: ServiceId }) {
+export default function PriceAside({ service, serviceLabel, supportedComponents }: { service: ServiceId; serviceLabel: string; supportedComponents: string[] }) {
   const data = useBookingStore((s) => s.data)
   const { quote, accept, reject } = useQuoteActions(service)
-  const info = SERVICE_CONTENT[service].info
   const storageLabel = data.storage.requested ? 'يُسعَّر منفصلًا' : 'غير مضاف'
 
   return (
     <aside className="bk-aside" aria-label="عرض السعر">
       <div className="bk-price">
         <h2 className="bk-price__title">عرض سعرك</h2>
-        <p className="bk-price__sub">{subtitleFor(service, data)}</p>
+        <p className="bk-price__sub">{subtitleFor(service, data, serviceLabel)}</p>
+        <p role="note" className="bk-price__note">محاكاة محلية فقط: التوفر والأسعار والطلبات هنا تجريبية وغير محفوظة في Backend.</p>
         <hr className="bk-rule" />
         {quote.status === 'quoted' ? (
           <>
@@ -43,13 +42,14 @@ export default function PriceAside({ service }: { service: ServiceId }) {
           <p role="status" className="bk-price__empty">
             {quote.status === 'loading' && 'جارٍ احتساب العرض…'}
             {quote.status === 'assessment' && quote.message}
-            {quote.status === 'accepted' && `تم قبول العرض وتأكيد طلبك. رقم الطلب: ${quote.confirmation.orderNumber}`}
+            {quote.status === 'accepted' && `تم قبول العرض محلياً في المحاكاة. الرقم التجريبي: ${quote.confirmation.orderNumber}`}
             {quote.status === 'rejected' && 'تم رفض العرض. عدّل التفاصيل أو اطلب عرضًا جديدًا.'}
+            {quote.status === 'unsupported' && quote.message}
             {(quote.status === 'idle' || quote.status === 'error') && 'يظهر السعر هنا بعد إكمال البيانات وتأكيد الطلب.'}
           </p>
         )}
       </div>
-      {info && (<div className="bk-info"><h3>{info.title}</h3><p>{info.body}</p></div>)}
+      {supportedComponents.length > 0 && <div className="bk-info"><h3>مكونات الخدمة</h3><ul>{supportedComponents.map((item) => <li key={item}>{item}</li>)}</ul></div>}
     </aside>
   )
 }

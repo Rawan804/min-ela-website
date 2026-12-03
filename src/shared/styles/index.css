@@ -2,6 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Baloo Bhaijaan 2';
+  src: url('../../assets/fonts/baloo-bhaijaan-2-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Teshrin AR';
+  src: url('../../assets/fonts/teshrin-ar-extralight.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Teshrin AR';
+  src: url('../../assets/fonts/teshrin-ar-light.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Teshrin AR';
+  src: url('../../assets/fonts/teshrin-ar-regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Teshrin AR';
+  src: url('../../assets/fonts/teshrin-ar-bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --site-navy: #182f40;
   --site-coral: #ed503b;
@@ -12,8 +52,8 @@
   --site-gutter: clamp(1.125rem, 4vw, 4.5rem);
   --font-primary-ar: 'Baloo Bhaijaan 2', sans-serif;
   --font-secondary-ar: 'Teshrin AR', 'Baloo Bhaijaan 2', sans-serif;
-  --font-primary-en: 'Berlin Sans FB Demi', 'Teshrin AR +LT', sans-serif;
-  --font-secondary-en: 'Teshrin AR +LT', Arial, sans-serif;
+  --font-primary-en: 'Baloo Bhaijaan 2', sans-serif;
+  --font-secondary-en: 'Teshrin AR', Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -978,3 +1018,23 @@ select.bk-field--input { background-image: linear-gradient(45deg, transparent 50
 .theme-toggle:hover { color: var(--bk-cyan); }
 
 @media (prefers-reduced-motion: reduce) { .bk-btn-navy, .bk-btn-coral, .bk-btn-outline { transition: none; } html { scroll-behavior: auto; } }
+
+/* ---------- booking: calculator call-to-action, featured package ---------- */
+.bk-calc-cta { display: grid; gap: 0.5rem; padding: 1rem 1.1rem; border: 1px dashed var(--bk-line); border-radius: 0.75rem; background: var(--bk-field); }
+.bk-calc-cta__title { font-size: 1rem; font-weight: 800; }
+.bk-calc-cta__text { font-size: 0.8125rem; line-height: 1.7; color: var(--bk-muted); }
+.bk-calc-cta__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.25rem; }
+.bk-calc-cta__actions > button { flex: 1 1 9rem; }
+.bk-package.is-featured { border: 2px solid var(--bk-coral); }
+
+/* ---------- home: cards that stayed light in dark mode ---------- */
+[data-theme='dark'] .service-strip-inner,
+[data-theme='dark'] .why-copy { background: var(--bk-surface); color: var(--bk-ink); }
+[data-theme='dark'] .service-card,
+[data-theme='dark'] .step-item { color: var(--bk-ink); }
+[data-theme='dark'] .service-card + .service-card { border-inline-start-color: var(--bk-line); }
+[data-theme='dark'] .service-card:hover { background: var(--bk-panel); }
+@media (max-width: 767px) {
+  [data-theme='dark'] .service-card,
+  [data-theme='dark'] .step-item { background: var(--bk-surface); border-color: var(--bk-line); }
+}

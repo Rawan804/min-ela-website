@@ -17,10 +17,10 @@ export function SlotDateField({ label, slot, min, onChange }: DateProps) {
 
 interface TimeProps { label: string; slot: SlotDraft; service: ServiceId; phase: WindowPhase; onChange: (slot: SlotDraft) => void }
 
-/** Time options come from GET /availability/windows; only listed windows can be chosen. */
+/** Slot data is only selectable when the backend returns real availability windows. */
 export function SlotTimeField({ label, slot, service, phase, onChange }: TimeProps) {
   const { data: windows = [], isFetching, isError } = useAvailabilityWindows(service, slot.date, phase)
-  const placeholder = !slot.date ? 'اختر التاريخ أولًا' : isFetching ? 'جارٍ تحميل الأوقات…' : isError ? 'تعذّر تحميل الأوقات' : 'اختر الوقت'
+  const placeholder = !slot.date ? 'اختر التاريخ أولًا' : isFetching ? 'جارٍ تحميل الأوقات…' : isError ? 'الأوقات غير متاحة من الخادم' : 'اختر الوقت'
   return (
     <label className="bk-label-wrap">
       <span className="bk-label">{label}</span>
@@ -29,6 +29,7 @@ export function SlotTimeField({ label, slot, service, phase, onChange }: TimePro
         <option value="">{placeholder}</option>
         {windows.map((w) => <option key={w.startAt} value={w.startAt}>{formatWindow(w)}</option>)}
       </select>
+      <span className="bk-hint">الأوقات المعروضة تجريبية وليست توفرًا مؤكداً من الخادم.</span>
     </label>
   )
 }

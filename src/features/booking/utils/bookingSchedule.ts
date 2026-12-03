@@ -41,3 +41,16 @@ export function formatDate(date: string) {
 }
 export const formatSlot = (slot: SlotDraft) => (slot.window ? `${formatDate(slot.date)} · ${formatWindow(slot.window)}` : '')
 export const formatMoney = (amount: string, currency = 'ل.س') => `${toArabicDigits(Number(amount).toLocaleString('en-US'))} ${currency}`
+
+export function getScheduleValidationError(schedule: {
+  deliveryDate: string; deliveryTime: string; returnDate: string; returnTime: string
+}): string | null {
+  if (!schedule.deliveryDate || !schedule.deliveryTime || !schedule.returnDate || !schedule.returnTime) return 'أكمل مواعيد التوصيل والاسترجاع.'
+  if (`${schedule.returnDate}T${schedule.returnTime}` <= `${schedule.deliveryDate}T${schedule.deliveryTime}`) return 'موعد الاسترجاع يجب أن يكون بعد موعد التوصيل.'
+  return null
+}
+
+export function formatScheduleDateTime(date: string, time: string) {
+  if (!date || !time) return ''
+  return new Intl.DateTimeFormat('ar-SY-u-nu-arab', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(`${date}T${time}`))
+}

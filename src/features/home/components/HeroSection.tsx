@@ -15,12 +15,12 @@ export default function HeroSection() {
       <div className="hero-copy relative z-10 order-1 flex flex-col justify-center text-right">
         <Reveal>
           <p className="mb-3 text-sm font-extrabold text-teal sm:text-base">
-            صناديق ذكية قابلة لإعادة الاستخدام
+         خدمات متكاملة للنقل والتخزين والتغليف 
           </p>
         </Reveal>
 
         <h1 className="hero-title font-extrabold">
-          <SplitText text="انتقل لبيتك الجديد" delay={0.12} />
+          <SplitText text=" مِن إلى … نقلتك الأذكى " delay={0.12} />
           <span className="block">
             <SplitText text="بكل سهولة!" className="text-coral" delay={0.42} />
           </span>
@@ -28,14 +28,13 @@ export default function HeroSection() {
 
         <Reveal delay={0.65}>
           <p className="hero-description mt-4 max-w-xl text-sm leading-8 text-white/90 sm:text-base">
-            نؤجر لك صناديق بلاستيكية ذكية مزودة برمز QR، مع فريق نقل وتغليف
-            متكامل ينظم أغراضك من الباب للباب.
+           نتولى تغليف و نقل أثاث منزلك أو مكتبك ، نوفّر صناديق للتأجير وخدمة تخزين مؤقت حتى يصبح مكانك الجديد جاهزاً
           </p>
         </Reveal>
 
         <Reveal delay={0.8} className="hero-actions mt-6 flex flex-wrap gap-3">
           <Link to="/book" className="btn-coral min-w-0">
-            احسب عرض سعرك الآن
+         احسب تكلفة نقلتك
           </Link>
           <Link to="/book" className="btn min-w-0 border border-white/80 text-white hover:bg-white/10">
             استكشف الباقات
@@ -47,9 +46,9 @@ export default function HeroSection() {
           className="hero-quote mt-6 max-w-md rounded-xl bg-cream p-4 text-navy"
         >
           <b className="block text-lg font-extrabold sm:text-xl">
-            صندوق واحد... استخدامات كثيرة
+          رتب تفاصيل نقلتك
           </b>
-          <p className="mt-1 text-xs sm:text-sm">أغراضك مرتبة، ومكانك الجديد جاهز.</p>
+          <p className="mt-1 text-xs sm:text-sm">ننظم كل خطوة بذكاء وننقل أغراضك بأمانة</p>
         </Reveal>
       </div>
 

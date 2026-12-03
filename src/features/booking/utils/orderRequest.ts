@@ -1,5 +1,4 @@
 import type { Address, ElevatorType, OrderRequest, OrderStopInput, StorageRequest, Window } from '../api/booking.api.types'
-import { MOCK_SERVICE_IDS } from '../api/booking.mock'
 import type { AddressDraft, BookingData, ServiceId } from '../types/booking.types'
 
 export interface AddressSlot { key: string; draft: AddressDraft }
@@ -31,12 +30,12 @@ export const needsAssessment = (service: ServiceId, d: BookingData) =>
   (service === 'furniture' && d.sizeMode === 'expert') ||
   (service === 'full' && Boolean(d.selectedPackage?.inspectionRequired || d.inspection.requested))
 
-export function buildOrderRequest(service: ServiceId, d: BookingData, ids: Record<string, Address>): OrderRequest {
+export function buildOrderRequest(service: ServiceId, serviceId: number, d: BookingData, ids: Record<string, Address>): OrderRequest {
   const stop = (stopType: OrderStopInput['stopType'], key: string, window?: Window | null): OrderStopInput =>
     ({ stopType, addressId: ids[key]?.id ?? '', ...(window ? { window } : {}) })
   const storage = storageWindow(service, d)
   const storageNote = d.storage.requested && !storage ? `تخزين مؤقت لمدة ${d.storage.days} أيام (يُحدد الموعد بعد المعاينة).` : undefined
-  const base = { serviceId: MOCK_SERVICE_IDS[service], ...(storage ? { storage } : {}) }
+  const base = { serviceId, ...(storage ? { storage } : {}) }
   switch (service) {
     case 'boxes':
       return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'delivery', d.boxSchedule.delivery.window), stop('BOX_RETURN_PICKUP', 'return', d.boxSchedule.return.window)] }

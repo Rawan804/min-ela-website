@@ -2,9 +2,25 @@ import type { LucideIcon } from 'lucide-react'
 import type { CalculatorDensity, OrderConfirmation, OrderDetail, PackagePropertyCategory, QuoteView, Window } from '../api/booking.api.types'
 
 export type ServiceId = 'boxes' | 'boxes-move' | 'furniture' | 'full'
+export type BoxCountMode = 'manual' | 'calculator'
+export interface BoxSchedule {
+  deliveryDate: string
+  deliveryTime: string
+  returnDate: string
+  returnTime: string
+}
 export interface ServiceOptionData { id: ServiceId; title: string; description: string; note: string; icon: LucideIcon; visual: LucideIcon; image?: string }
 
-export interface BookingLocation { formattedAddress: string; latitude?: number; longitude?: number }
+export interface BookingLocation {
+  formattedAddress: string
+  latitude?: number
+  longitude?: number
+  areaId?: string
+  areaName?: string
+  governorateId?: number
+  governorateName?: string
+  isCovered?: boolean
+}
 export interface AddressDraft { location: BookingLocation | null; floor: string; hasElevator: boolean | null }
 export interface SlotDraft { date: string; window: Window | null }
 export interface CalculatorDraft { category: PackagePropertyCategory | null; rooms: number; density: CalculatorDensity | null }
@@ -34,6 +50,7 @@ export interface BookingData {
 export type QuoteState =
   | { status: 'idle' }
   | { status: 'loading' }
+  | { status: 'unsupported'; message: string }
   | { status: 'error'; message: string }
   | { status: 'assessment'; order: OrderDetail; message: string }
   | { status: 'quoted'; order: OrderDetail; quote: QuoteView }

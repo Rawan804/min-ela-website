@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { LoaderCircle, MapPin, Search, X } from 'lucide-react'
 import type { BookingLocation } from '../types/booking.types'
+import { resolveLocation } from '../../catalog/api/catalogApi'
+import { getErrorMessage } from '../../../shared/services/axiosError'
 import 'leaflet/dist/leaflet.css'
 
 interface Props {
@@ -77,7 +79,9 @@ export default function MapPicker({
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null)
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [isResolving, setIsResolving] = useState(false)
   const [searchError, setSearchError] = useState('')
+  const [resolveError, setResolveError] = useState('')
   const lastSearchAt = useRef(0)
   const activeSearch = useRef<AbortController | null>(null)
 
@@ -98,6 +102,7 @@ export default function MapPicker({
     )
     setSearchResults([])
     setSearchError('')
+    setResolveError('')
 
     return () => activeSearch.current?.abort()
   }, [open, location?.latitude, location?.longitude])
@@ -168,20 +173,25 @@ export default function MapPicker({
     setSearchText('')
     setSearchResults([])
     setSearchError('')
+    setResolveError('')
   }
 
-  const confirmLocation = () => {
+  const confirmLocation = async () => {
     if (!point) return
-
-    const formattedAddress = selectedAddress
-      || `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
-
-    onConfirm({
-      formattedAddress,
-      latitude: point.latitude,
-      longitude: point.longitude,
-    })
-    onClose()
+    setIsResolving(true)
+    setResolveError('')
+    try {
+      const latitude = Number(point.latitude.toFixed(6))
+      const longitude = Number(point.longitude.toFixed(6))
+      const resolved = await resolveLocation(latitude, longitude)
+      const formattedAddress = selectedAddress || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
+      onConfirm({ formattedAddress, latitude, longitude, ...resolved })
+      onClose()
+    } catch (error) {
+      setResolveError(getErrorMessage(error))
+    } finally {
+      setIsResolving(false)
+    }
   }
 
   const center: [number, number] = point
@@ -304,6 +314,7 @@ export default function MapPicker({
               {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
             </p>
           )}
+          {resolveError && <p role="alert" className="mt-3 text-sm text-coral">{resolveError}</p>}
         </div>
 
         <footer className="flex flex-wrap justify-end gap-2 border-t border-navy/10 px-4 py-3 sm:px-5">
@@ -313,10 +324,11 @@ export default function MapPicker({
           <button
             type="button"
             className="btn-coral gap-2"
-            onClick={confirmLocation}
-            disabled={!point}
+            onClick={() => void confirmLocation()}
+            disabled={!point || isResolving}
           >
-            تأكيد الموقع
+            {isResolving ? <LoaderCircle className="animate-spin" size={16} /> : null}
+            {isResolving ? 'جارٍ التحقق…' : 'تأكيد الموقع'}
           </button>
         </footer>
       </section>

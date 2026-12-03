@@ -13,4 +13,12 @@ export const SERVICE_OPTIONS: ServiceOptionData[] = [
 export const SERVICE_NAMES: Record<ServiceId, string> = { boxes: 'تأجير صناديق فقط', 'boxes-move': 'صناديق + نقل وتغليف', furniture: 'نقل الأثاث فقط', full: 'النقل الكامل' }
 export const SERVICE_IDS = Object.keys(SERVICE_NAMES) as ServiceId[]
 export const isServiceId = (value: string | undefined): value is ServiceId => SERVICE_IDS.includes(value as ServiceId)
+export const SERVICE_SLUGS: Record<ServiceId, string> = {
+  boxes: 'box-rental',
+  'boxes-move': 'box-rental-moving',
+  furniture: 'furniture-moving',
+  full: 'full-moving',
+}
+export const serviceIdFromSlug = (slug: string): ServiceId | undefined =>
+  SERVICE_IDS.find((id) => SERVICE_SLUGS[id] === slug)
 export const BOOKING_STEPS = ['اختر خدمتك', 'تفاصيل النقلة', 'ملخص عرض السعر']

@@ -1,4 +1,4 @@
-/** CUS-003 PackagePublic. TODO(API): final field list is not frozen; fields below are what the Figma card needs. */
+/** Card view-model built from the backend PackagePublic DTO. It contains no client-authored price or add-on data. */
 export interface PackagePublic {
   id: string
   serviceId: number
@@ -9,4 +9,5 @@ export interface PackagePublic {
   includes: string[]
   paidAddOns: string[]
   inspectionPolicy: 'OPTIONAL' | 'REQUIRED'
+  description: string
 }

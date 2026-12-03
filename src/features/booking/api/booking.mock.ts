@@ -8,8 +8,7 @@ export const MOCK_LATENCY_MS = 450
 export const CURRENCY = 'SYP'
 const OFFSET = '+03:00'
 
-/** TODO(API): service IDs come from GET /services. */
-export const MOCK_SERVICE_IDS = { boxes: 1, 'boxes-move': 2, furniture: 3, full: 4 } as const
+type MockServiceKey = 'boxes' | 'boxes-move' | 'furniture' | 'full'
 
 const WINDOW_HOURS: Record<WindowPhase, Array<[string, string]>> = {
   DELIVERY: [['09:00', '11:00'], ['11:00', '13:00'], ['16:00', '18:00']],
@@ -28,18 +27,18 @@ export function mockEstimate(rooms: number, density: 'low' | 'medium' | 'high', 
   return Math.max(1, Math.round(rooms * ROOM_FACTOR[density] * (office ? 1.2 : 1)))
 }
 
-export interface MockPackage { id: string; fixturePrice?: string }
-export const MOCK_PACKAGE_PRICES: Record<string, string | undefined> = { light: '650000', family: '1200000' }
+/** The backend publishes packages without prices, so every package gets the same fixture price in the local simulation. */
+export const MOCK_PACKAGE_PRICE = '1200000'
 
 const line = (no: number, type: QuoteLineView['lineType'], description: string, total: string): QuoteLineView =>
   ({ id: `line-${no}`, lineNo: no, lineType: type, description, lineTotal: total })
 
-export function mockQuoteLines(serviceKey: keyof typeof MOCK_SERVICE_IDS, opts: { tripCount?: number; packageId?: string }): QuoteLineView[] {
+export function mockQuoteLines(serviceKey: MockServiceKey, opts: { tripCount?: number }): QuoteLineView[] {
   switch (serviceKey) {
     case 'boxes': return [line(1, 'BASE', 'تأجير الصناديق', '300000'), line(2, 'BASE', 'التوصيل والاسترجاع', '100000'), line(3, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
     case 'boxes-move': return [line(1, 'BASE', 'تأجير الصناديق', '300000'), line(2, 'BASE', 'التوصيل والاسترجاع', '100000'), line(3, 'BASE', 'النقل من الانطلاق إلى الوجهة', '250000'), line(4, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
     case 'furniture': { const trips = opts.tripCount ?? 1; return [line(1, 'BASE', `عدد النقلات: ${trips}`, String(trips * 250000))] }
-    case 'full': return [line(1, 'BASE', 'الباقة المختارة', MOCK_PACKAGE_PRICES[opts.packageId ?? ''] ?? '0'), line(2, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
+    case 'full': return [line(1, 'BASE', 'الباقة المختارة', MOCK_PACKAGE_PRICE), line(2, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
   }
 }
 

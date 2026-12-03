@@ -20,6 +20,7 @@ export default function Navbar() {
 <NavLink
   key={link.label}
   to={link.to}
+  end={link.to === '/'}
   className={({ isActive }) =>
     `flex items-center gap-1 whitespace-nowrap text-sm font-bold transition-colors hover:text-teal ${
       isActive ? 'nav-link-active' : ''

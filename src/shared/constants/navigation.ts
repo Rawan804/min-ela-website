@@ -1,2 +1,2 @@
-export const NAV_LINKS = [{ to: '/', label: 'الرئيسية' }, { to: '/about', label: 'من نحن' }, { to: '/book', label: 'خدماتنا' }, { to: '/orders', label: 'تواصل معنا' }]
+export const NAV_LINKS = [{ to: '/', label: 'الرئيسية' }, { to: '/about', label: 'من نحن' }, { to: '/book', label: 'خدماتنا' }, { to: '/orders', label: 'تواصل معنا' }, { to: '/account', label: 'حسابي' }]
 export const FOOTER_LINKS = [{ to: '/', label: 'الرئيسية' }, { to: '/book', label: 'الخدمات والحجز' }, { to: '/orders', label: 'طلباتي' }]

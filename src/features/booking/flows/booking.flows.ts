@@ -17,8 +17,10 @@ const compact = (items: Array<string | null>) => items.filter((m): m is string =
 function addressErrors(a: AddressDraft, label: string): string[] {
   const out: string[] = []
   if (a.location?.latitude === undefined || a.location.longitude === undefined) out.push(`حدد ${label} على الخريطة.`)
+  else if (!a.location.areaId) out.push(`تعذر مطابقة ${label} بمنطقة معروفة.`)
+  else if (a.location.isCovered === false) out.push(`${label} خارج نطاق التغطية الحالي.`)
   const floor = Number(a.floor)
-  if (a.floor.trim() === '' || !Number.isInteger(floor) || floor < 0) out.push(`أدخل رقم الطابق في ${label}.`)
+  if (a.floor.trim() === '' || !Number.isInteger(floor) || floor < -10 || floor > 200) out.push(`أدخل رقم طابق صحيح بين -١٠ و٢٠٠ في ${label}.`)
   if (a.hasElevator === null) out.push(`حدد هل يوجد مصعد في ${label}.`)
   return out
 }
