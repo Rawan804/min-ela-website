@@ -1038,3 +1038,25 @@ select.bk-field--input { background-image: linear-gradient(45deg, transparent 50
   [data-theme='dark'] .service-card,
   [data-theme='dark'] .step-item { background: var(--bk-surface); border-color: var(--bk-line); }
 }
+
+.startup-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--site-cream, #f7f4ef);
+}
+.startup-splash__animation,
+.startup-splash__logo {
+  width: min(88vw, 960px, 142vh);
+  aspect-ratio: 16 / 9;
+}
+.startup-splash__logo {
+  height: auto;
+  object-fit: contain;
+}
+.startup-splash__animation svg {
+  width: 100%;
+  height: 100%;
+}
