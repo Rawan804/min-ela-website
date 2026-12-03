@@ -1,13 +1,16 @@
 
-import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 
 export default function MainLayout() {
+  const { pathname } = useLocation()
+  const isServiceFlow = /^\/book\/(?:boxes|boxes-move|furniture|full)\/?$/.test(pathname)
+
   return (
     <div
       dir="rtl"
-      className="main-layout flex min-h-screen flex-col overflow-x-clip"
+      className={`main-layout flex min-h-screen flex-col overflow-x-clip${isServiceFlow ? ' main-layout--service-flow' : ''}`}
     >
       <Navbar />
 

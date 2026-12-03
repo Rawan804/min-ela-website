@@ -1,7 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
 import { useBookingStore } from '../../../app/store/useBookingStore'
+import Logo from '../../../shared/components/Logo'
+import ThemeToggle from '../../../shared/components/ThemeToggle'
+import boxesImage from '../../../shared/assets/boxes-3d.avif'
+import movingImage from '../../../shared/assets/hero-slanted.avif'
 import PackageCards from '../../packages/components/PackageCards'
 import BookingStepSection from '../components/BookingStepSection'
 import PriceAside from '../components/PriceAside'
@@ -11,7 +16,6 @@ import { useBookingFlow } from '../hooks/useBookingFlow'
 import type { ServiceId } from '../types/booking.types'
 import { useServices, useService, usePackage } from '../../catalog/hooks/useCatalog'
 import { usePackages } from '../../packages/hooks/usePackages'
-import { Link } from 'react-router-dom'
 
 export default function BookingFlowPage() {
   const { serviceId } = useParams()
@@ -20,6 +24,7 @@ export default function BookingFlowPage() {
 
 function BookingFlow({ service }: { service: ServiceId }) {
   const reduceMotion = useReducedMotion()
+  const [mobileStarted, setMobileStarted] = useState(false)
   const setService = useBookingStore((s) => s.setService)
   const update = useBookingStore((s) => s.update)
   const confirmStep = useBookingStore((s) => s.confirmStep)
@@ -58,18 +63,22 @@ function BookingFlow({ service }: { service: ServiceId }) {
   const serviceData = serviceDetail.data
 
   return (
-    <div className="bk-page" dir="rtl">
-      <p className="page-crumbs">الرئيسية / خدماتنا / {serviceData.nameAr}</p>
-      <h1 className="bk-page__title">{serviceData.nameAr}</h1>
-      <p className="bk-page__lead">{serviceData.description}</p>
+    <div className={`bk-page bk-page--service${mobileStarted ? ' is-mobile-started' : ''}`} dir="rtl">
+      <MobileServiceHeader />
+      <div className="bk-service-heading">
+        <p className="page-crumbs">الرئيسية / خدماتنا / {serviceData.nameAr}</p>
+        <h1 className="bk-page__title">{serviceData.nameAr}</h1>
+        <p className="bk-page__lead">{serviceData.description}</p>
+      </div>
+      <MobileServiceOverview service={service} onStart={() => setMobileStarted(true)} />
 
       {hasPackageStep && (
-        <>
+        <div className="bk-package-area">
           {packagesQuery.isPending && <p role="status" className="card">جارٍ تحميل الباقات المنشورة…</p>}
           {packagesQuery.isError && <p role="alert" className="card text-coral">تعذر تحميل الباقات. <button className="underline" onClick={() => void packagesQuery.refetch()}>إعادة المحاولة</button></p>}
           {packagesQuery.isSuccess && packagesQuery.data.length === 0 && <p role="status" className="card">لا توجد باقات منشورة لهذه الخدمة حالياً.</p>}
           {packagesQuery.data && packagesQuery.data.length > 0 && <PackageCards packages={packagesQuery.data} selectedId={selectedPackage?.id ?? null}
-            onSelect={(p) => { update({ selectedPackage: { id: p.id, name: p.name, inspectionRequired: p.inspectionPolicy === 'REQUIRED' } }); confirmStep(service, 'package') }} />}
+            onSelect={(p) => { setMobileStarted(true); update({ selectedPackage: { id: p.id, name: p.name, inspectionRequired: p.inspectionPolicy === 'REQUIRED' } }); confirmStep(service, 'package') }} />}
           {selectedPackage && packageDetail.isPending && <p role="status" className="card">جارٍ تحميل تفاصيل الباقة…</p>}
           {selectedPackage && packageDetail.isError && <p role="alert" className="card text-coral">تعذر تحميل تفاصيل الباقة. <button className="underline" onClick={() => void packageDetail.refetch()}>إعادة المحاولة</button></p>}
           {packageDetail.data && <section className="card mt-4">
@@ -82,11 +91,11 @@ function BookingFlow({ service }: { service: ServiceId }) {
               <div className="rounded-xl bg-cream px-4 py-2"><dt>المعاينة</dt><dd className="font-bold">{packageDetail.data.inspectionRequired ? 'مطلوبة' : 'غير مطلوبة'}</dd></div>
             </dl>
           </section>}
-        </>
+        </div>
       )}
 
       {sections.length > 0 && (
-        <div className="bk-layout">
+        <div className="bk-layout bk-service-flow">
           <div className="bk-main">
             {sections.map((step, i) => (
               <BookingStepSection key={step.id} id={step.id} number={i + offset} title={step.title} subtitle={step.subtitle} errors={errorsFor(step)}
@@ -99,6 +108,99 @@ function BookingFlow({ service }: { service: ServiceId }) {
           <PriceAside service={service} serviceLabel={serviceData.nameAr} supportedComponents={serviceData.supportedComponents.map((component) => component.nameAr)} />
         </div>
       )}
+      <MobileServiceNavigation />
     </div>
+  )
+}
+
+const MOBILE_SERVICE_CONTENT: Record<ServiceId, {
+  number: string
+  title: string
+  lead: string
+  image?: string
+  imageAlt?: string
+  cardTitle: string
+  description: string
+  notice?: string
+}> = {
+  boxes: {
+    number: '١',
+    title: 'تأجير صناديق',
+    lead: 'صناديق أكثر، فوضى أقل',
+    image: boxesImage,
+    imageAlt: 'صناديق من إلى القابلة لإعادة الاستخدام',
+    cardTitle: 'استلم. عبّئ. أعد الصناديق.',
+    description: 'صناديق متينة قابلة لإعادة الاستخدام. حدّد العدد وموعد التوصيل والإرجاع، واحصل على عرض فوري.',
+  },
+  'boxes-move': {
+    number: '٢',
+    title: 'تأجير صناديق مع نقل',
+    lead: 'صناديقك ونقلتك، بنظام واحد.',
+    image: movingImage,
+    imageAlt: 'فريق من إلى ينقل الصناديق إلى الشاحنة',
+    cardTitle: 'من التعبئة إلى العنوان الجديد',
+    description: 'استلم صناديقك، جهّز أغراضك، ودع فريقنا يتولى نقلها بأمان إلى منزلك الجديد.',
+  },
+  furniture: {
+    number: '٣',
+    title: 'نقل الأثاث',
+    lead: 'أثاثك بأمان، مهما كان الحجم',
+    image: movingImage,
+    imageAlt: 'فريق من إلى ينقل الأثاث والصناديق',
+    cardTitle: 'يشمل: التحميل والنقل والتنزيل فقط',
+    description: 'ننقل أثاثك بعناية من موقعك إلى الوجهة المحددة.',
+    notice: 'لا تشمل الخدمة فك الأثاث أو تركيبه أو تغليفه.',
+  },
+  full: {
+    number: '٤',
+    title: 'النقل الكامل',
+    lead: 'من أول صندوق إلى آخر تفصيلة.',
+    cardTitle: '',
+    description: 'نرتّب تفاصيل نقلك بالكامل؛ من التعبئة والتغليف إلى النقل والتسليم، لتنتقل براحة.',
+  },
+}
+
+function MobileServiceHeader() {
+  return (
+    <header className="mobile-service-header">
+      <Link to="/book" className="mobile-service-back"><ArrowLeft size={14} /> <span>رجوع</span></Link>
+      <div className="mobile-service-header__brand">
+        <ThemeToggle />
+        <Link to="/" aria-label="الصفحة الرئيسية" className="mobile-service-logo"><Logo size={30} /></Link>
+      </div>
+    </header>
+  )
+}
+
+function MobileServiceOverview({ service, onStart }: { service: ServiceId; onStart: () => void }) {
+  const content = MOBILE_SERVICE_CONTENT[service]
+  return (
+    <section className={`mobile-service-overview mobile-service-overview--${service}`}>
+      <p className="mobile-service-eyebrow">خدماتنا - {content.number}</p>
+      <h1 className="mobile-service-title">{content.title}</h1>
+      <p className="mobile-service-lead">{content.lead}</p>
+      {content.image && <img className="mobile-service-image" src={content.image} alt={content.imageAlt} />}
+      <div className={`mobile-service-card${content.notice ? ' mobile-service-card--notice' : ''}`}>
+        {content.cardTitle && <h2>{content.cardTitle}</h2>}
+        <p>{content.description}</p>
+      </div>
+      {content.notice && <p className="mobile-service-notice">{content.notice}</p>}
+      {service !== 'full' && (
+        <>
+          <button type="button" className="mobile-service-start" onClick={onStart}>ابدأ</button>
+          <button type="button" className="mobile-service-storage" onClick={onStart}>تحتاج تخزينًا مؤقتًا؟</button>
+        </>
+      )}
+    </section>
+  )
+}
+
+function MobileServiceNavigation() {
+  return (
+    <nav className="mobile-service-navigation" aria-label="التنقل">
+      <Link to="/">الرئيسية</Link>
+      <Link to="/orders">طلباتي</Link>
+      <Link to="/book" aria-current="page">الخدمات</Link>
+    </nav>
   )
 }

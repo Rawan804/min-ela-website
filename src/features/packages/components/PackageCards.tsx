@@ -37,7 +37,10 @@ export default function PackageCards({ packages, selectedId, onSelect, featuredI
             </>}
             <h4 className="bk-package__head">{pkg.inspectionPolicy === 'REQUIRED' ? 'المعاينة مطلوبة للتسعير' : 'المعاينة اختيارية'}</h4>
             <button type="button" role="radio" aria-checked={selected} onClick={() => onSelect(pkg)} className={selected ? 'bk-btn-coral w-full' : 'bk-btn-navy w-full'}>
-              {selected ? 'تم اختيار الباقة' : 'اختر الباقة'}
+              {selected ? 'تم اختيار الباقة' : <>
+                <span className="bk-package__button-label--desktop">اختر الباقة</span>
+                <span className="bk-package__button-label--mobile">اختر هذه الباقة</span>
+              </>}
             </button>
           </motion.article>
         )
