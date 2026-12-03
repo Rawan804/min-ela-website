@@ -6,6 +6,7 @@ import { AboutPage } from '../../features/about'
 import { BookingFlowPage, BookingPage } from '../../features/booking'
 import { OrdersPage, BoxContentsPage } from '../../features/orders'
 import { AccountPage } from '../../features/account'
+import { ContactPage } from '../../features/contact'
 import AuthCallbackPage from '../../features/auth/pages/AuthCallbackPage'
 export const router = createBrowserRouter([
   { path: '/auth/callback', element: <AuthCallbackPage /> },
@@ -13,4 +14,5 @@ export const router = createBrowserRouter([
   { element: <MainLayout />, children: [
     { path: '/', element: <HomePage /> }, { path: '/about', element: <AboutPage /> }, { path: '/book', element: <BookingPage /> }, { path: '/book/:serviceId', element: <BookingFlowPage /> },
     { path: '/details', element: <Navigate to="/book" replace /> }, { path: '/quote', element: <Navigate to="/book" replace /> },
-    { path: '/account', element: <AccountPage /> }, { path: '/orders', element: <OrdersPage /> }, { path: '/orders/box/24', element: <BoxContentsPage /> }] }])
+    { path: '/account', element: <AccountPage /> }, { path: '/orders', element: <OrdersPage /> }, { path: '/orders/box/24', element: <BoxContentsPage /> },
+    { path: '/contact', element: <ContactPage /> }] }])

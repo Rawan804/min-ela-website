@@ -27,7 +27,7 @@ export default function Footer() {
           <h4 className="mb-1 text-base font-bold text-teal">تواصل معنا</h4>
           <span className="text-white/85">دمشق، سوريا</span>
           <span className="text-white/85">خدمة العملاء من السبت إلى الخميس</span>
-          <Link to="/book" className="text-white/85 transition-colors hover:text-teal">
+          <Link to="/contact" className="text-white/85 transition-colors hover:text-teal">
             تواصل معنا لترتيب نقلك القادم
           </Link>
         </div>

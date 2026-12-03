@@ -627,18 +627,11 @@ body::-webkit-scrollbar {
   }
 }
 
-/* ========================================
-   About page (من نحن): values measured from the 1440px Figma frame.
-   This frame uses its own navy/coral/cream shades, scoped here.
-======================================== */
+/* About page (من نحن) */
 .about-page {
-  --about-navy: #12294b;
-  --about-coral: #f26a2e;
-  --about-cream: #fbf7f2;
-  --about-line: #d3c9bb;
   padding-block: 1.25rem clamp(2rem, 7vh, 5rem);
-  background: var(--about-cream);
-  color: var(--about-navy);
+  background: var(--bk-page);
+  color: var(--bk-ink);
 }
 
 .about-page :is(h1, h2, p) { margin: 0; }
@@ -660,7 +653,7 @@ body::-webkit-scrollbar {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--about-coral);
+  color: var(--bk-coral);
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.5rem;
@@ -698,12 +691,12 @@ body::-webkit-scrollbar {
   overflow: visible;
 }
 
-.crate-body { fill: #edebe8; stroke: #12294b; stroke-opacity: 0.55; stroke-width: 5; }
-.crate-lid { fill: #12294b; fill-opacity: 0.09; stroke: #12294b; stroke-opacity: 0.55; stroke-width: 5; }
-.crate-handle { stroke: #12294b; stroke-opacity: 0.4; stroke-width: 5; stroke-linecap: round; }
-.crate-tag { fill: #f26a2e; fill-opacity: 0.14; }
-.crate-code { fill: #f26a2e; }
-.crate-pallet { fill: none; stroke: #12294b; stroke-opacity: 0.32; stroke-width: 5; }
+.crate-body { fill: var(--bk-panel); stroke: var(--bk-ink); stroke-opacity: 0.55; stroke-width: 5; }
+.crate-lid { fill: var(--bk-ink); fill-opacity: 0.09; stroke: var(--bk-ink); stroke-opacity: 0.55; stroke-width: 5; }
+.crate-handle { stroke: var(--bk-ink); stroke-opacity: 0.4; stroke-width: 5; stroke-linecap: round; }
+.crate-tag { fill: var(--bk-coral); fill-opacity: 0.14; }
+.crate-code { fill: var(--bk-coral); }
+.crate-pallet { fill: none; stroke: var(--bk-ink); stroke-opacity: 0.32; stroke-width: 5; }
 
 /* The two short strokes above the first question, as in the frame. */
 .faq-list {
@@ -718,7 +711,7 @@ body::-webkit-scrollbar {
   top: 0;
   width: 0.8125rem;
   height: 1px;
-  background: var(--about-line);
+  background: var(--bk-line);
   content: '';
 }
 
@@ -727,7 +720,7 @@ body::-webkit-scrollbar {
 
 .faq-item {
   position: relative;
-  border-bottom: 1px solid var(--about-line);
+  border-bottom: 1px solid var(--bk-line);
 }
 
 .faq-trigger {
@@ -746,7 +739,7 @@ body::-webkit-scrollbar {
 }
 
 .faq-trigger:focus-visible {
-  outline: 2px solid var(--about-coral);
+  outline: 2px solid var(--bk-coral);
   outline-offset: -4px;
   border-radius: 1rem;
 }
@@ -764,20 +757,20 @@ body::-webkit-scrollbar {
   width: 2.5rem;
   height: 2.5rem;
   place-items: center;
-  border: 1px solid var(--about-line);
+  border: 1px solid var(--bk-line);
   border-radius: 50%;
   transition: background-color 200ms, border-color 200ms, color 200ms;
 }
 
-.faq-trigger:hover .faq-icon { border-color: var(--about-coral); }
+.faq-trigger:hover .faq-icon { border-color: var(--bk-coral); }
 
 /* The open item becomes a card; its border replaces the divider. */
 .faq-item-open {
   margin-block: 0.5625rem 0;
-  border: 1px solid #e8e2da;
+  border: 1px solid var(--bk-line);
   border-radius: 1rem;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(18, 41, 75, 0.07);
+  background: var(--bk-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .faq-item-open::before {
@@ -787,15 +780,15 @@ body::-webkit-scrollbar {
   right: -1px;
   width: 4px;
   border-radius: 999px;
-  background: var(--about-coral);
+  background: var(--bk-coral);
   content: '';
 }
 
 .faq-item-open .faq-trigger { min-height: clamp(5rem, 10.5vh, 6rem); }
 
 .faq-item-open .faq-icon {
-  border-color: var(--about-coral);
-  background: var(--about-coral);
+  border-color: var(--bk-coral);
+  background: var(--bk-coral);
   color: #fff;
 }
 
@@ -819,7 +812,7 @@ body::-webkit-scrollbar {
   margin-top: 2rem;
   padding: 1.5rem 3rem;
   border-radius: 1.5rem;
-  background: var(--about-navy);
+  background: var(--bk-navy);
   color: #fff;
 }
 
@@ -833,7 +826,7 @@ body::-webkit-scrollbar {
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
-  background: var(--about-coral);
+  background: var(--bk-coral);
   font-size: 1rem;
   font-weight: 700;
   transition: transform 200ms, filter 200ms;
