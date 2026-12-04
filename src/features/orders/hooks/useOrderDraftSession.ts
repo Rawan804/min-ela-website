@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import axios from 'axios'
-import { getErrorMessage } from '../../../shared/services/axiosError'
 import { useBookingStore } from '../../../app/store/useBookingStore'
 import { useAuthStore } from '../../../app/store/useAuthStore'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -10,21 +8,9 @@ import { fetchDraft, restartDraft, startDraft, updateDraft } from '../api/orders
 import type { DraftDetails, DraftRequirements, OrderSummary } from '../types/order.types'
 import { buildDraftPatch, saveAddressDraft } from '../utils/draftPatch'
 import { bookingDataFromDraft, confirmedStepsFor } from '../utils/draftBooking'
+import { orderErrorInfo } from '../utils/orderErrors'
 
 type SessionState = 'checking' | 'unauthenticated' | 'existing' | 'ready' | 'error'
-
-function messageFor(reason: unknown) {
-  if (
-    axios.isAxiosError(reason) &&
-    reason.response?.status === 404 &&
-    reason.config?.url?.includes('/v1/orders')
-  ) {
-    return 'تعذّر الوصول إلى طلب Orders في الخادم (404). قد تكون مسارات Orders غير مفعّلة، أو أن الخدمة/المسودة غير موجودة؛ تحقق من نشر المسار والخدمة المختارة.'
-  }
-  return reason instanceof Error && !('response' in reason)
-    ? reason.message
-    : getErrorMessage(reason)
-}
 
 function setSavedAddressId(key: 'boxDelivery' | 'boxReturn' | 'origin' | 'destination', addressId: string) {
   const store = useBookingStore.getState()
@@ -99,7 +85,7 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
         }
       } catch (reason) {
         if (active) {
-          setError(messageFor(reason))
+          setError(orderErrorInfo(reason, draftId ? 'load' : 'start').message)
           setState('error')
         }
       }
@@ -119,7 +105,7 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
       if (details.serviceId !== serviceId) throw new Error('هذه المسودة لا تخص الخدمة المحددة.')
       loadIntoBooking(details)
     } catch (reason) {
-      setError(messageFor(reason))
+      setError(orderErrorInfo(reason, 'load').message)
     } finally {
       setIsSaving(false)
     }
@@ -138,7 +124,7 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
       setRequirements(null)
       setState('ready')
     } catch (reason) {
-      setError(messageFor(reason))
+      setError(orderErrorInfo(reason, 'restart').message)
     } finally {
       setIsSaving(false)
     }
@@ -170,13 +156,15 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
       setRequirements(response.requirements)
       return response
     } catch (reason) {
-      const message = messageFor(reason)
-      setError(message)
-      throw new Error(message)
+      const info = orderErrorInfo(reason, 'save')
+      // تعارض نسخة أو مسودة تغيّرت: نحدّث من السيرفر أولاً ثم نعرض السبب
+      if (info.action === 'refresh') await resume()
+      setError(info.message)
+      throw new Error(info.message)
     } finally {
       setIsSaving(false)
     }
-  }, [service, setCurrentOrder])
+  }, [resume, service, setCurrentOrder])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

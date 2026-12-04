@@ -72,7 +72,7 @@ export default function OrderCard({ order, serviceName, onResume, onDelete, onRe
           </button>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-navy/60">تعرض واجهات Orders الحالية المسودات القابلة للاستكمال؛ تفاصيل دورة الطلب غير متاحة ضمن هذه المواصفة.</p>
+        <p className="mt-4 text-sm text-navy/60">تفاصيل هذا الطلب ستتوفر هنا قريباً.</p>
       )}
     </motion.article>
   )

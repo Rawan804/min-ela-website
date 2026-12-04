@@ -11,13 +11,24 @@ import type {
 
 const V1 = '/v1'
 
+// مفتاح جديد لكل عملية. مرّريه من برّا إذا بدك تعيدي نفس العملية بنفس المفتاح.
+const newIdempotencyKey = () => crypto.randomUUID()
+
+const idem = (key?: string) => ({
+  'Idempotency-Key': key ?? newIdempotencyKey(),
+})
+
 export async function fetchOrders(query: OrdersQuery): Promise<PaginatedOrders> {
   const response = await axiosClient.get<PaginatedOrders>(`${V1}/orders`, { params: query })
   return response.data
 }
 
-export async function startDraft(serviceId: number): Promise<StartDraftResponse> {
-  const response = await axiosClient.post<StartDraftResponse>(`${V1}/orders`, { serviceId })
+export async function startDraft(serviceId: number, idempotencyKey?: string): Promise<StartDraftResponse> {
+  const response = await axiosClient.post<StartDraftResponse>(
+    `${V1}/orders`,
+    { serviceId },
+    { headers: idem(idempotencyKey) },
+  )
   return response.data
 }
 
@@ -26,24 +37,39 @@ export async function fetchDraft(orderId: string): Promise<DraftDetails> {
   return response.data
 }
 
-export async function updateDraft(orderId: string, input: UpdateDraftInput): Promise<UpdateDraftResponse> {
+export async function updateDraft(
+  orderId: string,
+  input: UpdateDraftInput,
+  idempotencyKey?: string,
+): Promise<UpdateDraftResponse> {
   const response = await axiosClient.patch<UpdateDraftResponse>(
     `${V1}/orders/${encodeURIComponent(orderId)}`,
     input,
+    { headers: idem(idempotencyKey) },
   )
   return response.data
 }
 
-export async function deleteDraft(orderId: string, expectedVersion: number): Promise<void> {
+export async function deleteDraft(
+  orderId: string,
+  expectedVersion: number,
+  idempotencyKey?: string,
+): Promise<void> {
   await axiosClient.delete(`${V1}/orders/${encodeURIComponent(orderId)}`, {
     params: { expectedVersion },
+    headers: idem(idempotencyKey),
   })
 }
 
-export async function restartDraft(orderId: string, expectedVersion: number): Promise<OrderSummary> {
+export async function restartDraft(
+  orderId: string,
+  expectedVersion: number,
+  idempotencyKey?: string,
+): Promise<OrderSummary> {
   const response = await axiosClient.post<OrderSummary>(
     `${V1}/orders/${encodeURIComponent(orderId)}/restart`,
     { expectedVersion },
+    { headers: idem(idempotencyKey) },
   )
   return response.data
 }

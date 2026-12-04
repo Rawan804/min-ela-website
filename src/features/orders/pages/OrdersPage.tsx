@@ -6,12 +6,12 @@ import { useAuth } from '../../auth/hooks/useAuth'
 import { useServices } from '../../catalog/hooks/useCatalog'
 import { serviceIdFromSlug } from '../../booking/constants'
 import { PageSkeleton } from '../../../shared/components/LoadingSkeletons'
-import { getErrorMessage } from '../../../shared/services/axiosError'
 import { deleteDraft, restartDraft } from '../api/ordersApi'
 import OrderCard from '../components/OrderCard'
 import OrderTabs, { type OrderTab } from '../components/OrderTabs'
 import { orderKeys, useOrders } from '../hooks/useOrders'
 import type { OrderSummary } from '../types/order.types'
+import { orderErrorInfo } from '../utils/orderErrors'
 
 const PAGE_SIZE = 8
 
@@ -62,7 +62,7 @@ export default function OrdersPage() {
       if (orders.length === 1 && page > 1) setPage((value) => Math.max(1, value - 1))
       await queryClient.invalidateQueries({ queryKey: orderKeys.all })
     } catch (reason) {
-      setActionError(getErrorMessage(reason))
+      setActionError(orderErrorInfo(reason, 'delete').message)
     } finally {
       setBusyOrderId(null)
     }
@@ -86,7 +86,7 @@ export default function OrdersPage() {
       }
       navigate(`/book/${bookingService}?draftId=${encodeURIComponent(restarted.id)}`)
     } catch (reason) {
-      setActionError(getErrorMessage(reason))
+      setActionError(orderErrorInfo(reason, 'restart').message)
     } finally {
       setBusyOrderId(null)
     }

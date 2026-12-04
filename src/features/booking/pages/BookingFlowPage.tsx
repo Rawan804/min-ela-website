@@ -13,7 +13,7 @@ import type { ServiceId } from '../types/booking.types'
 import { useServices, useService, usePackage } from '../../catalog/hooks/useCatalog'
 import { usePackages } from '../../packages/hooks/usePackages'
 import { useOrderDraftSession } from '../../orders/hooks/useOrderDraftSession'
-
+import { missingFieldLabels } from '../../orders/utils/draftFieldLabels'
 export default function BookingFlowPage() {
   const { serviceId } = useParams()
   const [searchParams] = useSearchParams()
@@ -123,11 +123,11 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
       <p className="page-crumbs">الرئيسية / خدماتنا / {serviceData.nameAr}</p>
       <h1 className="bk-page__title">{serviceData.nameAr}</h1>
       <p className="bk-page__lead">{serviceData.description}</p>
-      {draftSession.order && <p className="mb-4 text-sm text-navy/60">المسودة رقم {draftSession.order.orderNumber} محفوظة تلقائياً مع تقدمك.</p>}
+    {draftSession.order && <p className="mb-4 text-sm text-navy/60">نحفظ تقدمك تلقائياً في مسودة مرتبطة بحسابك.</p>}
       {draftSession.error && <p role="alert" className="card mb-4 text-coral">{draftSession.error}</p>}
       {draftSession.warning && <p role="status" className="card mb-4">{draftSession.warning}</p>}
       {draftSession.requirements && draftSession.requirements.missingFields.length > 0 && (
-        <p className="card mb-4 text-sm">المعلومات المتبقية لإكمال المسودة: {draftSession.requirements.missingFields.join('، ')}</p>
+        <p className="card mb-4 text-sm" role="status">لإكمال طلبك، بقي: {missingFieldLabels(draftSession.requirements.missingFields).join('، ')}</p>
       )}
 
       {hasPackageStep && (
