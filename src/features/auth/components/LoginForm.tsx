@@ -12,11 +12,11 @@ export default function LoginForm() {
   return (
     <form noValidate onSubmit={handleSubmit((values) => login(values.email))} className="au-form">
       <h1 className="au-title">أهلاً بعودتك!</h1>
-      <p className="au-lead">تابع إلى صفحة تسجيل الدخول الآمنة لدى Auth0.</p>
+      <p className="au-lead">أدخل بريدك الإلكتروني لتسجيل الدخول ومتابعة طلباتك. أول مرة معنا؟ اختر «إنشاء حساب» بالأعلى.</p>
       <AuthField label="البريد الإلكتروني" type="email" autoComplete="email" placeholder="name@example.com" ltr error={errors.email?.message}
         {...register('email')} />
       <FormError message={errorMessage} />
-      <button type="submit" className="au-submit" disabled={isPending}>{isPending ? 'جارٍ التحويل…' : 'متابعة إلى تسجيل الدخول'}</button>
+      <button type="submit" className="au-submit" disabled={isPending}>{isPending ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}</button>
       <SocialLoginButtons mode="login"/>
     </form>
   )

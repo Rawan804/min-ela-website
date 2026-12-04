@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
     const initialize = async () => {
       if (!isAuth0Configured()) {
-        setConfigurationError('أضف إعدادات Auth0 المطلوبة إلى ملف البيئة لتفعيل تسجيل الدخول.')
+        setConfigurationError('تسجيل الدخول غير متاح حالياً. يرجى المحاولة لاحقاً.')
         setIsReady(true)
         return
       }
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await restoreAuth0Session()
       } catch (error) {
         setToken(null)
-        setConfigurationError(error instanceof Error ? error.message : 'تعذرت استعادة جلسة تسجيل الدخول.')
+        setConfigurationError('تعذرت تهيئة تسجيل الدخول. يرجى المحاولة مرة أخرى.')
       } finally {
         if (active) setIsReady(true)
       }

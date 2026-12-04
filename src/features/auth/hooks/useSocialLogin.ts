@@ -13,7 +13,7 @@ export function useSocialLogin(mode: 'login' | 'register') {
     const { label } = SOCIAL_PROVIDERS[provider]
     const callbackPath = mode === 'register' ? `/register?returnTo=${encodeURIComponent(returnTo)}` : returnTo
     void auth.login(callbackPath, undefined, provider === 'google' ? 'google-oauth2' : 'apple').catch(() =>
-      show(`تعذرت المتابعة عبر ${label}. تحقق من إعدادات اتصال Auth0.`))
+      show(`تعذرت المتابعة عبر ${label}. حاول مرة أخرى لاحقاً.`))
   }
   return { start, notice }
 }
