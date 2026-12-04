@@ -4,16 +4,21 @@ type LogoProps = {
 }
 
 export default function Logo({
-  size = 72,
+  size = 100,
   className = '',
 }: LogoProps) {
   return (
     <img
-      src="/logo.jpg"
+      src="/logo.png"
       alt="من إلى"
       width={size}
       height={size}
-      className={`object-contain ${className}`}
+      className={`object-contain shrink-0 ${className}`}
+      style={{
+        width: size,
+        height: size,
+        transform: 'scale(1.3)',
+      }}
     />
   )
 }

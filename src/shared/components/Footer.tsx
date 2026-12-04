@@ -8,9 +8,9 @@ export default function Footer() {
       <div className="site-footer-inner grid gap-8 py-8 md:grid-cols-[2fr_1fr_1fr] md:gap-10">
         <div>
           <Logo size={56} />
-          <p className="mt-3 text-lg font-bold">من إلى... نقلة أهدأ، وبداية أجمل.</p>
+          <p className="mt-3 text-lg font-bold">من إلى... نقلتك الأذكى</p>
           <p className="mt-2 max-w-md text-sm leading-7 text-white/80">
-            صناديق ذكية قابلة لإعادة الاستخدام، ونقل يريح بالك.
+         
           </p>
         </div>
 

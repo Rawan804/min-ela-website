@@ -10,7 +10,7 @@ export default function TailoredServiceSection() {
       <Reveal className="tailored-copy flex flex-col justify-center">
         <h2 className="text-3xl font-extrabold sm:text-4xl">خدمة على مقاس نقلتك</h2>
         <p className="mt-4 text-base leading-8 sm:text-lg">
-          من صندوق واحد إلى نقل بيتك بالكامل، اختر ما يناسبك.
+        اختر ما تحتاجه لنقل منزلك أو مكتبك، واستفيد من خدمة التخزين المؤقت عند الحاجة
         </p>
       </Reveal>
       <Reveal delay={0.12} className="tailored-media overflow-hidden">

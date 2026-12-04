@@ -19,7 +19,7 @@ export default function StartupSplash() {
   return (
     <div className="startup-splash" role="status" aria-label="شعار من إلى">
       {prefersReducedMotion ? (
-        <img className="startup-splash__logo" src="/logo.jpg" alt="" />
+        <img className="startup-splash__logo" src="/logo.png" alt="" />
       ) : (
         <LottieSvg
           src={logoAnimation}

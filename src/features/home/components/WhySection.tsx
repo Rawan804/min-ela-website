@@ -13,8 +13,7 @@ export default function WhySection() {
         <Reveal>
           <h2 className="text-3xl font-extrabold leading-snug sm:text-4xl">
             لماذا «مِن إلى»؟<br />
-            مو بس نقل...<br />
-            كل تفصيلة في مكانها.
+           نهتم بأدق التفاصيل…<br />
           </h2>
         </Reveal>
         <StaggerGroup className="why-points mt-5 grid gap-2">
