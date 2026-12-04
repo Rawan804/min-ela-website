@@ -24,6 +24,7 @@ interface BookingState {
   setDestination: (location: BookingLocation | null) => void
   /** Merge a patch into the user's data. Any edit invalidates a shown quote (server would mark it stale). */
   update: (patch: Partial<BookingData>) => void
+  hydrateDraft: (service: ServiceId, data: BookingData, confirmed: Record<string, boolean>) => void
   confirmStep: (service: ServiceId, stepId: string) => void
   setQuote: (quote: QuoteState) => void
   reset: () => void
@@ -48,6 +49,7 @@ export const useBookingStore = create<BookingState>((set) => ({
   setOrigin: (origin) => set({ origin }),
   setDestination: (destination) => set({ destination }),
   update: (patch) => set((s) => ({ data: { ...s.data, ...patch }, quote: s.quote.status === 'idle' ? s.quote : { status: 'idle' } })),
+  hydrateDraft: (service, data, confirmed) => set({ service, data, confirmed, quote: { status: 'idle' } }),
   confirmStep: (service, stepId) => set((s) => ({ confirmed: { ...s.confirmed, [`${service}:${stepId}`]: true } })),
   setQuote: (quote) => set({ quote }),
   reset: () => set({ data: createInitialData(), confirmed: {}, quote: { status: 'idle' } }),

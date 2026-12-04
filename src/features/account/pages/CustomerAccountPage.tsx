@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LockKeyhole, Pencil, ShieldCheck } from 'lucide-react'
 import { getApiErrorCode, getErrorMessage } from '../../../shared/services/axiosError'
 import { AuthField } from '../../auth/components/AuthField'
 import FormError from '../../auth/components/FormError'
 import { isSyrianMobile, normalizePhone } from '../../auth/utils/phone'
+import { MinElaLoader, PageSkeleton } from '../../../shared/components/LoadingSkeletons'
 import AddressBook from '../components/AddressBook'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useAuthStore } from '../../../app/store/useAuthStore'
@@ -229,6 +231,8 @@ export default function CustomerAccountPage() {
   const queryClient = useQueryClient()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const profile = useQuery({ queryKey: ['customer-profile'], queryFn: getCustomerProfile, enabled: auth.isReady && Boolean(token) })
@@ -238,6 +242,7 @@ export default function CustomerAccountPage() {
       queryClient.setQueryData(['customer-profile'], data)
       setFirstName(data.firstName)
       setLastName(data.lastName)
+      setIsEditingProfile(false)
       setNotice('تم تحديث بيانات الحساب.')
       setError(null)
     },
@@ -255,13 +260,17 @@ export default function CustomerAccountPage() {
     event.preventDefault()
     setError(null)
     setNotice(null)
+    if (!firstName.trim() || !lastName.trim()) {
+      setError('الاسم الأول واسم العائلة مطلوبان.')
+      return
+    }
     saveProfile.mutate({
-      ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
-      ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
     })
   }
 
-  if (!auth.isReady) return <div className="acc-shell" role="status">جارٍ استعادة جلسة Auth0…</div>
+  if (!auth.isReady) return <div className="acc-shell"><MinElaLoader label="جارٍ استعادة جلسة Auth0" /></div>
   if (!token) return (
     <div className="acc-shell">
       <header className="acc-header"><h1 className="acc-title">حساب العميل</h1><p className="acc-lead">سجّل الدخول عبر Auth0 للوصول إلى حسابك.</p></header>
@@ -270,7 +279,7 @@ export default function CustomerAccountPage() {
     </div>
   )
 
-  if (profile.isPending) return <div className="acc-shell" role="status">جارٍ تحميل حسابك…</div>
+  if (profile.isPending) return <div className="acc-shell"><PageSkeleton label="جارٍ تحميل بيانات حسابك" /></div>
   if (profile.isError) return (
     <div className="acc-shell">
       <header className="acc-header"><h1 className="acc-title">حساب العميل</h1></header>
@@ -288,6 +297,23 @@ export default function CustomerAccountPage() {
   const customer = profile.data
   if (!customer) return null
 
+  const cancelProfileEdit = () => {
+    setFirstName(customer.firstName)
+    setLastName(customer.lastName)
+    setError(null)
+    setNotice(null)
+    setIsEditingProfile(false)
+  }
+
+  const handleLogout = async () => {
+    setLogoutError(null)
+    try {
+      await auth.logout()
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : 'تعذر تسجيل الخروج. حاول مجدداً.')
+    }
+  }
+
   return (
     <div className="acc-shell">
       <header className="acc-header">
@@ -297,20 +323,49 @@ export default function CustomerAccountPage() {
             <h1 className="acc-title">أهلاً {customer.firstName}، نقلتك تحت المتابعة.</h1>
             <p className="acc-lead mt-3">بيانات حسابك وعناوينك المحفوظة.</p>
           </div>
-          <button type="button" className="btn-light" onClick={() => void auth.logout()}>تسجيل الخروج</button>
+          <button type="button" className="btn-light" onClick={() => void handleLogout()}>تسجيل الخروج</button>
         </div>
+        {logoutError && <p role="alert" className="mt-3 text-sm text-coral">{logoutError}</p>}
       </header>
 
-      <section className="acc-card mt-6">
-        <h2 className="acc-card__title">بيانات الحساب</h2>
-        <form className="mt-4 grid max-w-3xl gap-3 sm:grid-cols-2" onSubmit={submitProfile}>
-          <AuthField label="الاسم الأول" required maxLength={100} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-          <AuthField label="اسم العائلة" required maxLength={100} value={lastName} onChange={(event) => setLastName(event.target.value)} />
-          <AuthField label="البريد الإلكتروني" type="email" value={customer.email} readOnly ltr />
-          <AuthField label="رقم الهاتف الحالي" type="tel" value={customer.phone} readOnly ltr />
+      <section className="acc-card acc-profile mt-6">
+        <div className="acc-profile__top">
+          <div className="acc-profile__identity">
+            <span className="acc-profile__avatar" aria-hidden="true">{customer.firstName.trim().charAt(0) || 'م'}</span>
+            <div>
+              <h2 className="acc-card__title">بيانات الحساب</h2>
+              <p className="acc-card__sub">عدّل معلوماتك الشخصية، وتابع طرق التواصل المرتبطة بحسابك.</p>
+            </div>
+          </div>
+          <span className={`acc-profile__status${customer.status === 'ACTIVE' ? ' is-active' : ''}`}>
+            <ShieldCheck size={17} aria-hidden="true" />
+            {customer.status === 'ACTIVE' ? 'حساب نشط' : customer.status === 'SUSPENDED' ? 'حساب موقوف' : 'حساب غير نشط'}
+          </span>
+        </div>
+
+        <form className="acc-profile__form" onSubmit={submitProfile}>
+          <div className="acc-profile__grid">
+            <AuthField label="الاسم الأول" required maxLength={100} value={firstName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} onChange={(event) => setFirstName(event.target.value)} />
+            <AuthField label="اسم العائلة" required maxLength={100} value={lastName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} onChange={(event) => setLastName(event.target.value)} />
+            <AuthField label="البريد الإلكتروني" type="email" value={customer.email} readOnly ltr hint="يُحدّث عبر مزامنة البريد الموثّق أدناه." trailing={<LockKeyhole className="acc-profile__lock" size={16} aria-hidden="true" />} />
+            <AuthField label="رقم الهاتف" type="tel" value={customer.phone} readOnly ltr hint="يمكن تغييره بعد التحقق من الرقمين أدناه." trailing={<LockKeyhole className="acc-profile__lock" size={16} aria-hidden="true" />} />
+          </div>
           {error && <FormError message={error} />}
-          {notice && <p role="status" className="text-sm">{notice}</p>}
-          <div className="sm:col-span-2"><button type="submit" className="btn-coral" disabled={saveProfile.isPending}>{saveProfile.isPending ? 'جارٍ الحفظ…' : 'حفظ الاسم'}</button></div>
+          {notice && <p role="status" className="acc-profile__notice">{notice}</p>}
+          <div className="acc-profile__actions">
+            {isEditingProfile ? (
+              <>
+                <button type="button" className="btn-light" onClick={cancelProfileEdit} disabled={saveProfile.isPending}>إلغاء</button>
+                <button type="submit" className="btn-coral" disabled={saveProfile.isPending}>
+                  {saveProfile.isPending ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn-light" onClick={() => setIsEditingProfile(true)}>
+                <Pencil size={16} className="me-2" aria-hidden="true" /> تعديل البيانات الشخصية
+              </button>
+            )}
+          </div>
         </form>
       </section>
 

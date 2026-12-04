@@ -1,12 +1,29 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
 import Logo from './Logo'
 import ThemeToggle from './ThemeToggle'
 import { NAV_LINKS } from '../constants/navigation'
+import { useAuth } from '../../features/auth/hooks/useAuth'
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const auth = useAuth()
+
+  const handleLogout = async () => {
+    setLogoutError(null)
+    setIsLoggingOut(true)
+    setOpen(false)
+    try {
+      await auth.logout()
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : 'تعذر تسجيل الخروج. حاول مجدداً.')
+    } finally {
+      setIsLoggingOut(false)
+    }
+  }
 
   return (
     <header dir="rtl" className="site-navbar bg-navy text-white">
@@ -37,8 +54,16 @@ export default function Navbar() {
 
         <div className="hidden shrink-0 items-center gap-4 xl:gap-6 lg:flex">
           <ThemeToggle />
-          <Link to="/register" className="whitespace-nowrap text-sm font-bold hover:text-teal">إنشاء حساب</Link>
-          <Link to="/login" className="btn-light whitespace-nowrap">تسجيل دخول</Link>
+          {auth.isReady && !isLoggingOut && (auth.isAuthenticated ? (
+            <button type="button" className="btn-light whitespace-nowrap" onClick={() => void handleLogout()}>
+              <LogOut size={17} className="me-2" /> تسجيل الخروج
+            </button>
+          ) : (
+            <>
+              <Link to="/register" className="whitespace-nowrap text-sm font-bold hover:text-teal">إنشاء حساب</Link>
+              <Link to="/login" className="btn-light whitespace-nowrap">تسجيل الدخول</Link>
+            </>
+          ))}
         </div>
 
         <div className="flex shrink-0 items-center gap-3 lg:hidden">
@@ -63,10 +88,19 @@ export default function Navbar() {
             </Link>
           ))}
           <Link to="/orders" onClick={() => setOpen(false)}>طلباتي</Link>
-          <Link to="/register" onClick={() => setOpen(false)}>إنشاء حساب</Link>
-          <Link to="/login" onClick={() => setOpen(false)}>تسجيل دخول</Link>
+          {auth.isReady && !isLoggingOut && (auth.isAuthenticated ? (
+            <button type="button" className="self-start font-bold" onClick={() => void handleLogout()}>
+              تسجيل الخروج
+            </button>
+          ) : (
+            <>
+              <Link to="/register" onClick={() => setOpen(false)}>إنشاء حساب</Link>
+              <Link to="/login" onClick={() => setOpen(false)}>تسجيل الدخول</Link>
+            </>
+          ))}
         </nav>
       )}
+      {logoutError && <p role="alert" className="px-5 py-2 text-sm text-coral">{logoutError}</p>}
     </header>
   )
 }

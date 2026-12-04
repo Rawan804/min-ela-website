@@ -3,6 +3,7 @@ import { StaggerGroup, StaggerItem } from '../../../shared/components/Reveal'
 import { cardHover } from '../../../shared/animations/variants'
 import { useServices } from '../../catalog/hooks/useCatalog'
 import { serviceIdFromSlug } from '../../booking/constants'
+import { CardSkeleton } from '../../../shared/components/LoadingSkeletons'
 
 export default function ServiceCards() {
   const services = useServices()
@@ -28,7 +29,11 @@ export default function ServiceCards() {
             </Link>
           </StaggerItem>
         ))}
-        {services.isPending && <p role="status" className="col-span-full p-5 text-center text-sm">جارٍ تحميل الخدمات…</p>}
+        {services.isPending && (
+          <div role="status" aria-label="جارٍ تحميل الخدمات" className="col-span-full grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => <CardSkeleton key={index} lines={2} />)}
+          </div>
+        )}
         {services.isError && <p role="alert" className="col-span-full p-5 text-center text-sm text-coral">تعذر تحميل الخدمات من الخادم. <button type="button" className="underline" onClick={() => void services.refetch()}>إعادة المحاولة</button></p>}
         {services.isSuccess && items.length === 0 && <p role="status" className="col-span-full p-5 text-center text-sm">لا توجد خدمات منشورة حالياً.</p>}
       </StaggerGroup>

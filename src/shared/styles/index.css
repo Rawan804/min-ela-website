@@ -279,6 +279,78 @@ img {
   padding-inline: 0.75rem;
 }
 
+.home-steps__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
+.home-steps__route--desktop {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  inset-inline: 0;
+  width: 100%;
+  height: 3rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--site-teal);
+  stroke-dasharray: 6 8;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+.home-step { text-align: center; }
+.home-step__badge { position: relative; z-index: 1; }
+.home-step__connector { display: none; }
+
+.minela-skeleton {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--site-navy) 8%, var(--site-cream));
+}
+
+.minela-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  transform: translateX(100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--site-teal) 35%, transparent), transparent);
+  animation: minela-shimmer 1.6s ease-in-out infinite;
+}
+
+.minela-skeleton--heading { width: 42%; height: 1.2rem; }
+.minela-skeleton--line { width: 100%; height: 0.75rem; }
+.minela-skeleton--line-2 { width: 84%; }
+.minela-skeleton--line-3 { width: 62%; }
+.minela-skeleton--title { width: min(18rem, 55%); height: 1.8rem; }
+.minela-skeleton--subtitle { width: min(25rem, 75%); height: 0.9rem; }
+.minela-skeleton--crumb { width: 7rem; height: 0.7rem; }
+
+.minela-card-skeleton {
+  display: grid;
+  gap: 1rem;
+  min-height: 9rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--site-navy) 7%, transparent);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, white 82%, var(--site-cream));
+}
+
+.minela-section-skeleton { display: grid; gap: 0.9rem; margin-top: 1.5rem; }
+.minela-section-skeleton__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 0.35rem; }
+.minela-page-skeleton { display: grid; gap: 1rem; padding-block: 0.5rem; }
+.minela-loader { display: grid; justify-items: center; gap: 0.4rem; padding: 1.5rem; color: var(--site-navy); }
+.minela-loader__road { position: relative; width: min(13rem, 70vw); height: 4.5rem; overflow: hidden; border-bottom: 2px dashed color-mix(in srgb, var(--site-teal) 70%, transparent); }
+.minela-loader__truck { position: absolute; bottom: 0.25rem; left: 0; width: 7rem; height: 4rem; animation: minela-drive 3.2s ease-in-out infinite; }
+.minela-loader__label { font-size: 0.9rem; font-weight: 700; }
+
+@keyframes minela-shimmer {
+  to { transform: translateX(-100%); }
+}
+
+@keyframes minela-drive {
+  0% { transform: translateX(-110%); }
+  45%, 55% { transform: translateX(45%); }
+  100% { transform: translateX(190%); }
+}
+
 .cta-banner {
   padding: clamp(1.75rem, 3.2vw, 2.75rem) var(--site-gutter);
 }
@@ -434,6 +506,32 @@ img {
     background: var(--site-cream);
   }
 
+  .minela-section-skeleton__cards { grid-template-columns: minmax(0, 1fr); }
+  .home-steps__route--desktop { display: none; }
+  .home-steps__list { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .home-step {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    padding: 0.5rem 0.25rem;
+    text-align: right;
+  }
+  .home-step__badge { margin: 0; }
+  .home-step__copy h3 { margin-top: 0; }
+  .home-step__connector {
+    display: block;
+    position: absolute;
+    z-index: 0;
+    top: 2rem;
+    right: 1.75rem;
+    width: 2px;
+    height: calc(100% + 1.25rem);
+    transform-origin: top;
+    border-radius: 2px;
+    background: var(--site-teal);
+  }
+
   .cta-banner-inner {
     justify-content: stretch;
     text-align: right;
@@ -471,6 +569,8 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .minela-skeleton::after,
+  .minela-loader__truck { animation: none; }
 }
 
 @keyframes spin-w {

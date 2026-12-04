@@ -1,7 +1,7 @@
 import type { AddressDraft, BookingData } from '../types/booking.types'
 import { EMPTY_SLOT } from './bookingSchedule'
 
-export const emptyAddress = (): AddressDraft => ({ location: null, floor: '', hasElevator: null })
+export const emptyAddress = (): AddressDraft => ({ location: null, floor: '', hasElevator: null, propertyType: null })
 
 export const createInitialData = (): BookingData => ({
   boxCount: 0,

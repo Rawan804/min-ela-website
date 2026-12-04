@@ -1,16 +1,79 @@
-import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import OrderStages from './OrderStages'
-import TruckRoute from '../../../shared/components/TruckRoute'
-import { ORDER_STAGES } from '../constants'
-import type { Order } from '../types/order.types'
-export default function OrderCard({ order }: { order: Order }) {
-  return <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card page-block">
-    <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-2xl font-extrabold">طلبك رقم {order.id}</h2><span className="rounded-xl bg-teal px-8 py-2 font-bold">{order.status}</span></div>
-    <p className="mt-2 text-lg font-bold text-coral">{order.service}</p>
-    <OrderStages currentStage={order.currentStage} />
-    <p className="mt-3 text-xs">آخر تحديث لحالة طلبك</p><h3 className="mt-1 text-xl font-extrabold">{ORDER_STAGES[order.currentStage]}</h3>
-    <div className="mt-2 grid gap-1 text-sm md:grid-cols-2"><p>عنوان الانطلاق: {order.from}</p><p>عنوان الوصول: {order.to}</p><p>الموعد: {order.date}</p></div>
-    <TruckRoute className="mt-1" />
-    <div className="mt-3 grid gap-3 md:grid-cols-2"><Link to="/orders/box/24" className="btn-coral">عرض صناديقي QR</Link><Link to="/quote" className="btn-light">تفاصيل عرض السعر</Link></div></motion.section>
+import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react'
+import type { OrderStatus, OrderSummary } from '../types/order.types'
+import { toArabicDigits } from '../../booking/utils/bookingSchedule'
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  DRAFT: 'مسودة',
+  AWAITING_INSPECTION: 'بانتظار المعاينة',
+  AWAITING_APPROVAL: 'بانتظار موافقتك',
+  CONFIRMED: 'مؤكد',
+  SCHEDULED: 'مجدول',
+  IN_PROGRESS: 'قيد التنفيذ',
+  RETURN_INSPECTION: 'فحص الصناديق',
+  COMPLETED: 'مكتمل',
+  CLOSED: 'مغلق',
+  CANCELLED: 'ملغى',
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('ar-SY-u-nu-arab', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
+}
+
+interface Props {
+  order: OrderSummary
+  serviceName: string
+  onResume?: () => void
+  onDelete?: () => void
+  onRestart?: () => void
+  busy?: boolean
+}
+
+export default function OrderCard({ order, serviceName, onResume, onDelete, onRestart, busy = false }: Props) {
+  const isDraft = order.status === 'DRAFT'
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+      className="card mt-4 border border-navy/5 shadow-sm"
+      dir="rtl"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold text-navy/55">رقم الطلب</p>
+          <h2 className="mt-1 text-xl font-extrabold">{order.orderNumber}</h2>
+          <p className="mt-2 text-base font-bold text-coral">{serviceName}</p>
+        </div>
+        <span className={`rounded-full px-4 py-1.5 text-sm font-bold ${isDraft ? 'bg-sand text-navy' : 'bg-teal/25 text-navy'}`}>
+          {STATUS_LABELS[order.status]}
+        </span>
+      </div>
+      <dl className="mt-4 grid gap-3 rounded-2xl bg-cream/70 p-4 text-sm sm:grid-cols-3">
+        <div><dt className="text-navy/55">أُنشئ في</dt><dd className="mt-1 font-bold">{formatDate(order.createdAt)}</dd></div>
+        <div><dt className="text-navy/55">آخر تحديث</dt><dd className="mt-1 font-bold">{formatDate(order.updatedAt)}</dd></div>
+        <div><dt className="text-navy/55">رقم النسخة</dt><dd className="mt-1 font-bold">{toArabicDigits(order.version)}</dd></div>
+      </dl>
+      {isDraft ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className="btn-coral gap-2" onClick={onResume} disabled={busy}>
+            متابعة المسودة <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="btn-light gap-2" onClick={onRestart} disabled={busy}>
+            إعادة البدء <RotateCcw size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="btn-light gap-2 text-coral" onClick={onDelete} disabled={busy}>
+            حذف المسودة <Trash2 size={16} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-navy/60">تفاصيل هذا الطلب ستتوفر هنا قريباً.</p>
+      )}
+    </motion.article>
+  )
 }

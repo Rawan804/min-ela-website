@@ -14,6 +14,7 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: 'بعض البيانات المدخلة غير صحيحة. راجعها وحاول مرة أخرى.',
   RATE_LIMITED: 'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.',
   PAYLOAD_TOO_LARGE: 'حجم البيانات المرسلة كبير جداً.',
+  SOCIAL_CONTACT_STEP_UP_UNAVAILABLE: 'تعذّر إكمال التحقق من الهاتف لحسابك الاجتماعي. يجب على الخادم إتاحة مسار OTP لهذه الحسابات.',
   GOVERNORATE_NOT_FOUND: 'المحافظة غير موجودة.',
   AREA_NOT_FOUND: 'المنطقة غير موجودة.',
   ADDRESS_NOT_FOUND: 'العنوان غير موجود.',
