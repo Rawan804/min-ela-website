@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { Box, Check, ChevronLeft, ChevronRight, Menu, PackageCheck, QrCode, Truck, X } from 'lucide-react'
 import './App.css'
-
+import { ArrowLeft } from 'lucide-react'
 const features = [
   { number: '4', title: 'تأجير صناديق فقط', text: 'صناديق نظيفة، معاد تصنيعها. خفيفة، أنيقة، ومتينة، جاهزة لتنقل.' },
   { number: '3', title: 'نقل الاثاث فقط', text: 'نقل آمن للأثاث الصغيرة والكبيرة.' },
@@ -51,7 +51,7 @@ function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <div className="footer-about">
-          <h3>من إلينا، ثقة آمنة وبداية أجمل.</h3>
+          <h3>من إلى ..نقلتك الأذكى</h3>
           <p>صناديق ذكية قابلة لإعادة الاستخدام ونقل سريع وآمن.</p>
           <small>جميع الحقوق محفوظة.</small>
         </div>
@@ -131,7 +131,7 @@ function HomePage() {
         <div className="measure-visual"><BoxIllustration /></div>
         <div className="measure-copy">
           <h2>خدمة على مقاس نقلتك</h2>
-          <p>من صندوق واحد إلى نقل كامل، لدينا حل يناسبك بالكامل.</p>
+          <p>اختر ما تحتاجه لنقل منزلك أو مكتبك، واستفيد من خدمة التخزين المؤقت عند الحاجة</p>
         </div>
       </section>
 
@@ -151,12 +151,12 @@ function HomePage() {
       </section>
 
       <section className="steps-section">
-        <h2>ثلاث خطوات... وأنت في مكانك الجديد</h2>
+        <h2>انت لوين ...والباقي علينا</h2>
         <div className="steps-line">
           {[
-            ['1', 'اختر خدمتكم', 'حدد الصناديق والتعاون والمواعيد.'],
-            ['2', 'نجهز نقلتك', 'نؤكد التوصيل ونوصل الصناديق إليك.'],
-            ['3', 'انتقل براحة', 'نقل لبيتك وتغليف ونقل كامل.'],
+            ['1', 'اختر الخدمة'],
+            ['2', 'حدد الموعد والوجهة' ],
+            ['3',  'اترك لنا الباقي'],
           ].map(([number, title, text]) => (
             <div className="step" key={number}>
               <span>{number}</span>
@@ -167,11 +167,15 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="cta-section">
-        <h2>جاهز لبدايتك الجديدة؟</h2>
-        <p>دع ترتيب انتقالك علينا، واستمتع بوصولة لك.</p>
-        <Link className="btn btn-light" to="/booking">خليّنا نخطط نقلتك</Link>
-      </section>
+     <section className="cta-section">
+  <h2>جاهز ترتب نقلتك؟</h2>
+  <p>الكبسة عليك والباقي علينا</p>
+
+  <Link className="btn btn-light" to="/booking">
+    خليّنا نخطط نقلتك
+    <ArrowLeft size={18} />
+  </Link>
+</section>
     </Shell>
   )
 }

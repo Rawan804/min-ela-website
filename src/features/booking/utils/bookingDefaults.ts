@@ -1,7 +1,16 @@
 import type { AddressDraft, BookingData } from '../types/booking.types'
 import { EMPTY_SLOT } from './bookingSchedule'
 
-export const emptyAddress = (): AddressDraft => ({ location: null, floor: '', hasElevator: null, propertyType: null })
+export const emptyAddress = (): AddressDraft => ({
+  location: null,
+  label: '',
+  addressLine: '',
+  building: '',
+  accessNotes: '',
+  floor: '',
+  elevatorType: null,
+  propertyType: null,
+})
 
 export const createInitialData = (): BookingData => ({
   boxCount: 0,
@@ -11,9 +20,7 @@ export const createInitialData = (): BookingData => ({
   route: { origin: emptyAddress(), destination: emptyAddress() },
   moveSlot: EMPTY_SLOT,
   storage: { requested: null, days: 7 },
-  sizeMode: 'known',
-  tripCount: 1,
-  expertSlot: EMPTY_SLOT,
+  sizeMode: null,
   selectedPackage: null,
   property: { roomsCount: 0, areaM2: 0, notes: '' },
   inspection: { requested: null, slot: EMPTY_SLOT },

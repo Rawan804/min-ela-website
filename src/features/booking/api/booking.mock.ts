@@ -33,11 +33,11 @@ export const MOCK_PACKAGE_PRICE = '1200000'
 const line = (no: number, type: QuoteLineView['lineType'], description: string, total: string): QuoteLineView =>
   ({ id: `line-${no}`, lineNo: no, lineType: type, description, lineTotal: total })
 
-export function mockQuoteLines(serviceKey: MockServiceKey, opts: { tripCount?: number }): QuoteLineView[] {
+export function mockQuoteLines(serviceKey: MockServiceKey): QuoteLineView[] {
   switch (serviceKey) {
     case 'boxes': return [line(1, 'BASE', 'تأجير الصناديق', '300000'), line(2, 'BASE', 'التوصيل والاسترجاع', '100000'), line(3, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
     case 'boxes-move': return [line(1, 'BASE', 'تأجير الصناديق', '300000'), line(2, 'BASE', 'التوصيل والاسترجاع', '100000'), line(3, 'BASE', 'النقل من الانطلاق إلى الوجهة', '250000'), line(4, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
-    case 'furniture': { const trips = opts.tripCount ?? 1; return [line(1, 'BASE', `عدد النقلات: ${trips}`, String(trips * 250000))] }
+    case 'furniture': return [line(1, 'BASE', 'نقل الأثاث', '250000')]
     case 'full': return [line(1, 'BASE', 'الباقة المختارة', MOCK_PACKAGE_PRICE), line(2, 'DEPOSIT', 'ضمان صناديق مسترد', '150000')]
   }
 }

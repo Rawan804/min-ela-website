@@ -16,7 +16,7 @@ export default function StepBody({ id, service }: { id: StepId; service: Service
     case 'route': return <AddressesStep service={service} kind="route" />
     case 'schedule': return <ScheduleStep service={service} />
     case 'storage': return <StorageStep />
-    case 'sizeMode': return <SizeModeStep service={service} />
+    case 'sizeMode': return <SizeModeStep />
     case 'property': return <PropertyStep service={service} />
     case 'inspection': return <InspectionStep service={service} />
     case 'review': return <ReviewStep service={service} />

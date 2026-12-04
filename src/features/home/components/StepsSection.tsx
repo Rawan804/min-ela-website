@@ -9,7 +9,7 @@ export default function StepsSection() {
     <section className="steps-section mx-auto text-center">
       <Reveal>
         <h2 className="text-2xl font-extrabold sm:text-3xl">
-          ثلاث خطوات... وأنت في مكانك الجديد
+         انت لوين ... والباقي علينا
         </h2>
       </Reveal>
       <div className="home-steps relative mt-7">

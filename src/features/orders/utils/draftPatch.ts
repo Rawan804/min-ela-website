@@ -1,5 +1,6 @@
 import { createAddress } from '../../catalog/api/catalogApi'
 import type { AddressDraft, BookingData, ServiceId } from '../../booking/types/booking.types'
+import { buildAddressInput } from '../../addresses/utils/addressForm'
 import type { DraftAddressesUpdate, DraftWindows, UpdateDraftInput } from '../types/order.types'
 
 type AddressName = 'boxDelivery' | 'boxReturn' | 'origin' | 'destination'
@@ -89,9 +90,6 @@ export async function buildDraftPatch(
       patch.inspectionRequested = Boolean(data.selectedPackage?.inspectionRequired || data.inspection.requested)
     }
   } else if (service === 'furniture' && data.sizeMode !== null) {
-    if (data.sizeMode === 'known' && data.tripCount > 1) {
-      throw new Error('يدعم النظام الحالي حفظ نقلة واحدة للأثاث فقط. عدّل عدد النقلات إلى واحدة للمتابعة.')
-    }
     patch.inspectionRequested = data.sizeMode === 'expert'
   }
 
@@ -107,20 +105,21 @@ export async function buildDraftPatch(
 
 export async function saveAddressDraft(address: AddressDraft, label: string) {
   const location = address.location
-  if (!location || !location.areaId || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude) || !address.propertyType || address.floor.trim() === '' || address.hasElevator === null) {
+  const input = buildAddressInput({
+    label: address.label,
+    addressLine: address.addressLine,
+    building: address.building,
+    floorNo: address.floor,
+    elevatorType: address.elevatorType,
+    propertyType: address.propertyType,
+    accessNotes: address.accessNotes,
+    location,
+    areaId: location?.areaId ?? '',
+    governorateId: location?.governorateId ?? null,
+  })
+  if (typeof input === 'string') {
     throw new Error(`أكمل موقع ${label} وبيانات العقار قبل حفظه.`)
   }
-  const response = await createAddress({
-    areaId: location.areaId,
-    label,
-    addressLine: location.formattedAddress,
-    building: null,
-    floorNo: Number(address.floor),
-    elevatorType: address.hasElevator ? 'PASSENGER' : 'NONE',
-    propertyType: address.propertyType,
-    latitude: Number(location.latitude?.toFixed(6)),
-    longitude: Number(location.longitude?.toFixed(6)),
-    accessNotes: null,
-  })
+  const response = await createAddress(input)
   return response.id
 }

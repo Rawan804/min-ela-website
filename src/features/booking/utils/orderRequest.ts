@@ -1,4 +1,4 @@
-import type { Address, ElevatorType, OrderRequest, OrderStopInput, StorageRequest, Window } from '../api/booking.api.types'
+import type { Address, OrderRequest, OrderStopInput, StorageRequest, Window } from '../api/booking.api.types'
 import type { AddressDraft, BookingData, ServiceId } from '../types/booking.types'
 
 export interface AddressSlot { key: string; draft: AddressDraft }
@@ -13,8 +13,9 @@ export function collectAddresses(service: ServiceId, d: BookingData): AddressSlo
 }
 
 export const toAddressInput = (a: AddressDraft) => ({
-  formattedAddress: a.location?.formattedAddress ?? '', latitude: a.location?.latitude ?? 0, longitude: a.location?.longitude ?? 0,
-  floor: Number(a.floor), elevatorType: (a.hasElevator ? 'PASSENGER' : 'NONE') as ElevatorType,
+  formattedAddress: [a.addressLine, a.building].filter(Boolean).join('، '), latitude: a.location?.latitude ?? 0, longitude: a.location?.longitude ?? 0,
+  floor: Number(a.floor), elevatorType: a.elevatorType ?? 'NONE',
+  areaId: a.location?.areaId,
 })
 
 const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString()
@@ -43,7 +44,7 @@ export function buildOrderRequest(service: ServiceId, serviceId: number, d: Book
       return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'delivery', d.boxSchedule.delivery.window), stop('BOX_RETURN_PICKUP', 'return', d.boxSchedule.return.window), stop('PICKUP', 'origin', d.moveSlot.window), stop('DROPOFF', 'destination')] }
     case 'furniture': {
       const known = d.sizeMode === 'known'
-      return { ...base, ...(known ? { transportDetails: { tripCount: d.tripCount } } : {}), ...(storageNote ? { customerNotes: storageNote } : {}),
+      return { ...base, ...(storageNote ? { customerNotes: storageNote } : {}),
         stops: [stop('PICKUP', 'origin', known ? d.moveSlot.window : null), stop('DROPOFF', 'destination')] }
     }
     case 'full': {

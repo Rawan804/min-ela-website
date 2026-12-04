@@ -8,7 +8,7 @@ interface AuthContextValue {
   isReady: boolean
   configurationError: string | null
   startLogin: (returnTo?: string, loginHint?: string, connection?: string) => Promise<void>
-  startSignUp: () => Promise<void>
+  startSignUp: (returnTo?: string) => Promise<void>
   reauthenticate: () => Promise<void>
   completeCallback: () => Promise<string>
   logout: () => Promise<void>
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     configurationError,
     startLogin: (returnTo = '/account', loginHint, connection) =>
       beginAuth0Login({ returnTo, loginHint, connection }),
-    startSignUp: () => beginAuth0Login({ returnTo: '/register', signUp: true }),
+    startSignUp: (returnTo = '/register') => beginAuth0Login({ returnTo, signUp: true }),
     reauthenticate: () => beginAuth0Login({
       returnTo: '/account',
       maxAge: 0,

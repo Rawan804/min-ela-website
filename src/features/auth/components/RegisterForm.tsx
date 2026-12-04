@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { getRegistrationStatus, provisionCustomer, sendRegistrationOtp, verifyRegistrationOtp, type RegistrationStatus } from '../api/authApi'
 import { useAuth } from '../hooks/useAuth'
@@ -8,10 +8,13 @@ import { getErrorMessage } from '../../../shared/services/axiosError'
 import { AuthField } from './AuthField'
 import FormError from './FormError'
 import SocialLoginButtons from './SocialLoginButtons'
+import { getSafeReturnTo } from '../utils/returnTo'
 
 export default function RegisterForm() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const returnTo = getSafeReturnTo(searchParams)
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<RegistrationStatus | null>(null)
   const [name, setName] = useState('')
@@ -33,8 +36,8 @@ export default function RegisterForm() {
   }, [auth.isAuthenticated, auth.isReady, status])
 
   useEffect(() => {
-    if (status === 'COMPLETED') navigate('/account', { replace: true })
-  }, [navigate, status])
+    if (status === 'COMPLETED') navigate(returnTo, { replace: true })
+  }, [navigate, returnTo, status])
 
   const phoneForApi = () => {
     const nationalNumber = normalizePhone(phone)
@@ -98,7 +101,7 @@ export default function RegisterForm() {
       idempotencyKey.current ??= crypto.randomUUID()
       await provisionCustomer({ ...names, phone: target }, idempotencyKey.current)
       await queryClient.invalidateQueries({ queryKey: ['customer-profile'] })
-      navigate('/account', { replace: true })
+      navigate(returnTo, { replace: true })
     } catch (reason) {
       setError(reason instanceof Error && !('response' in reason) ? reason.message : getErrorMessage(reason))
     } finally {
@@ -124,7 +127,7 @@ export default function RegisterForm() {
       {!auth.isReady ? <p role="status">جارٍ تهيئة المصادقة…</p> : !auth.isAuthenticated ? (
         <>
           <FormError message={auth.configurationError} />
-          <button type="button" className="au-submit" disabled={Boolean(auth.configurationError)} onClick={() => void auth.signUp().catch((reason: unknown) => setError(getErrorMessage(reason)))}>
+          <button type="button" className="au-submit" disabled={Boolean(auth.configurationError)} onClick={() => void auth.signUp(`/register?returnTo=${encodeURIComponent(returnTo)}`).catch((reason: unknown) => setError(getErrorMessage(reason)))}>
             إنشاء حساب عبر Auth0
           </button>
           <FormError message={error} />

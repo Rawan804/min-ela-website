@@ -6,7 +6,8 @@ import { formatMoney, toArabicDigits } from '../utils/bookingSchedule'
 
 function subtitleFor(service: ServiceId, d: BookingData, serviceLabel: string) {
   if ((service === 'boxes' || service === 'boxes-move') && d.boxCount > 0) return `${serviceLabel} · ${toArabicDigits(d.boxCount)} صندوقًا`
-  if (service === 'furniture' && d.sizeMode === 'known') return `${serviceLabel} · ${toArabicDigits(d.tripCount)} نقلات بالشاحنة`
+  if (service === 'furniture' && d.sizeMode === 'known') return `${serviceLabel} · أعرف حجم نقلتي`
+  if (service === 'furniture' && d.sizeMode === 'expert') return `${serviceLabel} · طلب موظف لتقدير الحجم`
   if (service === 'full' && d.selectedPackage) return `${d.selectedPackage.name}`
   return serviceLabel || SERVICE_NAMES[service]
 }

@@ -6,4 +6,4 @@ export const SERVICE_HIGHLIGHTS: ServiceHighlight[] = [
    { title: 'النقل الكامل', description: 'العملية كاملة ؛التغليف ،التعبئة ،النقل ،الفك والتركيب' }]
 export const WHY_POINTS = ['تعرف محتوى كل صندوق عبر QR', 'صناديق تحمي أغراضك وتقلل الهدر', 'ضمان مسترد وشروط واضحة', 'فريق يعتني بالتفاصيل من البداية للنهاية']
 export const HOME_STEPS: HomeStep[] = [
-  { title: 'اختر خدمتك', description: 'حدد الصناديق والعناوين والموعد.' }, { title: 'نجهّز نقلتك', description: 'نؤكد التفاصيل ونوصل الصناديق.' }, { title: 'انتقل براحة', description: 'ننقل أغراضك، ثم نسترجع الصناديق.' }]
+  { title: ' اختر الخدمة', description: ' ' }, { title: ' حدد الموعد والوجهة', description: ' ' }, { title: ' اترك لنا الباقي', description: '' }]

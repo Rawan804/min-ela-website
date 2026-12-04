@@ -1112,12 +1112,7 @@ select.bk-field--input { background-image: linear-gradient(45deg, transparent 50
 
 @media (prefers-reduced-motion: reduce) { .bk-btn-navy, .bk-btn-coral, .bk-btn-outline { transition: none; } html { scroll-behavior: auto; } }
 
-/* ---------- booking: calculator call-to-action, featured package ---------- */
-.bk-calc-cta { display: grid; gap: 0.5rem; padding: 1rem 1.1rem; border: 1px dashed var(--bk-line); border-radius: 0.75rem; background: var(--bk-field); }
-.bk-calc-cta__title { font-size: 1rem; font-weight: 800; }
-.bk-calc-cta__text { font-size: 0.8125rem; line-height: 1.7; color: var(--bk-muted); }
-.bk-calc-cta__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.25rem; }
-.bk-calc-cta__actions > button { flex: 1 1 9rem; }
+/* ---------- booking: featured package ---------- */
 .bk-package.is-featured { border: 2px solid var(--bk-coral); }
 
 /* ---------- home: cards that stayed light in dark mode ---------- */

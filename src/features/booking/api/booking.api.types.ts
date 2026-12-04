@@ -23,7 +23,6 @@ export interface Address extends AddressInput { id: string }
 export interface OrderStopInput { stopType: OrderStopType; addressId: string; window?: Window }
 export interface BoxDetails { quantity: number }
 export interface PropertyDetails { areaM2?: number; roomsCount?: number }
-export interface TransportDetails { tripCount?: number }
 export interface StorageRequest { requestedStartAt: string; requestedEndAt: string }
 export interface OrderRequest {
   serviceId: number
@@ -31,7 +30,6 @@ export interface OrderRequest {
   stops: OrderStopInput[]
   boxDetails?: BoxDetails
   propertyDetails?: PropertyDetails
-  transportDetails?: TransportDetails
   storage?: StorageRequest
   customerNotes?: string
 }

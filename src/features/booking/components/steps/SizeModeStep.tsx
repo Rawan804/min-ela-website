@@ -1,15 +1,13 @@
 import { useBookingStore } from '../../../../app/store/useBookingStore'
-import type { ServiceId, SizeMode } from '../../types/booking.types'
-import { SlotDateField, SlotTimeField } from '../SlotFields'
-import Stepper from '../Stepper'
+import type { SizeMode } from '../../types/booking.types'
 
 const MODES: Array<{ id: SizeMode; label: string }> = [
-  { id: 'known', label: 'أعرف حجم النقلة' },
-  { id: 'expert', label: 'أحتاج خبيرًا لتحديد الحجم · معاينة مجانية' },
+  { id: 'known', label: 'أعرف حجم نقلتي' },
+  { id: 'expert', label: 'أحتاج موظفًا لتقدير الحجم' },
 ]
 
-export default function SizeModeStep({ service }: { service: ServiceId }) {
-  const { sizeMode, tripCount, moveSlot, expertSlot } = useBookingStore((s) => s.data)
+export default function SizeModeStep() {
+  const { sizeMode } = useBookingStore((s) => s.data)
   const update = useBookingStore((s) => s.update)
   return (
     <div className="bk-stack bk-stack--lg">
@@ -19,26 +17,10 @@ export default function SizeModeStep({ service }: { service: ServiceId }) {
         ))}
       </div>
       {sizeMode === 'known' && (
-        <div className="bk-grid-2">
-          <div className="bk-stack"><span className="bk-label">عدد نقلات الشاحنة</span><Stepper value={tripCount} onChange={(v) => update({ tripCount: v })} unit="نقلات" label="عدد نقلات الشاحنة" /></div>
-          <div className="bk-grid-2 bk-grid-2--tight">
-            <SlotDateField label="موعد النقل المفضل" slot={moveSlot} onChange={(s) => update({ moveSlot: s })} />
-            <SlotTimeField label="وقت النقل" slot={moveSlot} service={service} phase="MOVE" onChange={(s) => update({ moveSlot: s })} />
-          </div>
-        </div>
+        <p className="bk-hint">تابع إلى الخطوة التالية لإدخال عناوين النقل وموعده.</p>
       )}
       {sizeMode === 'expert' && (
-        <div className="bk-stack bk-stack--lg">
-          <div>
-            <h3 className="bk-subhead">لست متأكدًا من الحجم؟ اطلب معاينة مجانية</h3>
-            <p className="bk-section__sub">يزورك مندوبنا لتقدير الحجم وعدد النقلات، دون التزام بالحجز. المعاينة تساعد في تحديد حجم الأثاث ومتطلبات النقل.</p>
-          </div>
-          <div className="bk-grid-2">
-            <SlotDateField label="تاريخ زيارة المندوب (اختياري)" slot={expertSlot} onChange={(s) => update({ expertSlot: s })} />
-            <SlotTimeField label="وقت الزيارة" slot={expertSlot} service={service} phase="ASSESSMENT" onChange={(s) => update({ expertSlot: s })} />
-          </div>
-          <p className="bk-hint">لا يتم اعتماد عرض النقل قبل موافقتك.</p>
-        </div>
+        <p className="bk-hint">سيتم تسجيل طلبك ليتابع معك موظفنا تقدير حجم الأثاث.</p>
       )}
     </div>
   )
