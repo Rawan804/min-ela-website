@@ -138,7 +138,7 @@ function PhoneChange() {
   }
 
   return (
-    <section className="acc-card mt-6">
+    <section className="acc-card acc-setting-card">
       <h2 className="acc-card__title">تغيير رقم الهاتف</h2>
       <p className="acc-card__sub">يتطلب الخادم تأكيد الهاتف الحالي والجديد قبل حفظ التغيير.</p>
       <div className="mt-4 max-w-xl">
@@ -208,7 +208,7 @@ function EmailContactSync() {
   }
 
   return (
-    <section className="acc-card mt-6">
+    <section className="acc-card acc-setting-card">
       <h2 className="acc-card__title">مزامنة البريد من Auth0</h2>
       <p className="acc-card__sub">تُحدّث بيانات الاتصال الموثقة وفق أهلية الحساب وسياسة الخادم.</p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -270,9 +270,9 @@ export default function CustomerAccountPage() {
     })
   }
 
-  if (!auth.isReady) return <div className="acc-shell"><MinElaLoader label="جارٍ استعادة جلسة Auth0" /></div>
+  if (!auth.isReady) return <div className="acc-shell acc-shell--customer"><MinElaLoader label="جارٍ استعادة جلسة Auth0" /></div>
   if (!token) return (
-    <div className="acc-shell">
+    <div className="acc-shell acc-shell--customer">
       <header className="acc-header"><h1 className="acc-title">حساب العميل</h1><p className="acc-lead">سجّل الدخول عبر Auth0 للوصول إلى حسابك.</p></header>
       {auth.configurationError && <p role="alert" className="mt-4 text-coral">{auth.configurationError}</p>}
       <div className="mt-5 flex gap-3"><Link to="/login" className="btn-coral">تسجيل الدخول</Link><Link to="/register" className="btn-light">إنشاء حساب</Link></div>
@@ -281,7 +281,7 @@ export default function CustomerAccountPage() {
 
   if (profile.isPending) return <div className="acc-shell"><PageSkeleton label="جارٍ تحميل بيانات حسابك" /></div>
   if (profile.isError) return (
-    <div className="acc-shell">
+    <div className="acc-shell acc-shell--customer">
       <header className="acc-header"><h1 className="acc-title">حساب العميل</h1></header>
       <section className="acc-card mt-5" role="alert">
         <h2 className="acc-card__title">تعذر تحميل بيانات الحساب</h2>
@@ -315,7 +315,7 @@ export default function CustomerAccountPage() {
   }
 
   return (
-    <div className="acc-shell">
+    <div className="acc-shell acc-shell--customer">
       <header className="acc-header">
         <nav className="acc-crumbs" aria-label="مسار الصفحة"><Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><span aria-current="page">حسابي</span></nav>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,7 +328,7 @@ export default function CustomerAccountPage() {
         {logoutError && <p role="alert" className="mt-3 text-sm text-coral">{logoutError}</p>}
       </header>
 
-      <section className="acc-card acc-profile mt-6">
+      <section className={`acc-card acc-profile${isEditingProfile ? ' is-editing' : ''}`}>
         <div className="acc-profile__top">
           <div className="acc-profile__identity">
             <span className="acc-profile__avatar" aria-hidden="true">{customer.firstName.trim().charAt(0) || 'م'}</span>
@@ -337,42 +337,43 @@ export default function CustomerAccountPage() {
               <p className="acc-card__sub">عدّل معلوماتك الشخصية، وتابع طرق التواصل المرتبطة بحسابك.</p>
             </div>
           </div>
-          <span className={`acc-profile__status${customer.status === 'ACTIVE' ? ' is-active' : ''}`}>
-            <ShieldCheck size={17} aria-hidden="true" />
-            {customer.status === 'ACTIVE' ? 'حساب نشط' : customer.status === 'SUSPENDED' ? 'حساب موقوف' : 'حساب غير نشط'}
-          </span>
+          <div className="acc-profile__tools">
+            <span className={`acc-profile__status${customer.status === 'ACTIVE' ? ' is-active' : ''}`}>
+              <ShieldCheck size={16} aria-hidden="true" />
+              {customer.status === 'ACTIVE' ? 'حساب نشط' : customer.status === 'SUSPENDED' ? 'حساب موقوف' : 'حساب غير نشط'}
+            </span>
+            {!isEditingProfile && <button type="button" className="btn-light acc-profile__edit" onClick={() => setIsEditingProfile(true)}>
+              <Pencil size={15} aria-hidden="true" /> تعديل البيانات
+            </button>}
+          </div>
         </div>
 
         <form className="acc-profile__form" onSubmit={submitProfile}>
           <div className="acc-profile__grid">
-            <AuthField label="الاسم الأول" required maxLength={100} value={firstName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} onChange={(event) => setFirstName(event.target.value)} />
-            <AuthField label="اسم العائلة" required maxLength={100} value={lastName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} onChange={(event) => setLastName(event.target.value)} />
+            <AuthField label="الاسم الأول" required maxLength={100} value={firstName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} hint={!isEditingProfile ? 'قابل للتعديل' : undefined} trailing={!isEditingProfile ? <Pencil className="acc-profile__edit-hint" size={15} aria-hidden="true" /> : undefined} onChange={(event) => setFirstName(event.target.value)} />
+            <AuthField label="اسم العائلة" required maxLength={100} value={lastName} readOnly={!isEditingProfile} className={!isEditingProfile ? 'acc-profile__readonly' : ''} hint={!isEditingProfile ? 'قابل للتعديل' : undefined} trailing={!isEditingProfile ? <Pencil className="acc-profile__edit-hint" size={15} aria-hidden="true" /> : undefined} onChange={(event) => setLastName(event.target.value)} />
             <AuthField label="البريد الإلكتروني" type="email" value={customer.email} readOnly ltr hint="يُحدّث عبر مزامنة البريد الموثّق أدناه." trailing={<LockKeyhole className="acc-profile__lock" size={16} aria-hidden="true" />} />
             <AuthField label="رقم الهاتف" type="tel" value={customer.phone} readOnly ltr hint="يمكن تغييره بعد التحقق من الرقمين أدناه." trailing={<LockKeyhole className="acc-profile__lock" size={16} aria-hidden="true" />} />
           </div>
           {error && <FormError message={error} />}
           {notice && <p role="status" className="acc-profile__notice">{notice}</p>}
-          <div className="acc-profile__actions">
-            {isEditingProfile ? (
-              <>
-                <button type="button" className="btn-light" onClick={cancelProfileEdit} disabled={saveProfile.isPending}>إلغاء</button>
-                <button type="submit" className="btn-coral" disabled={saveProfile.isPending}>
-                  {saveProfile.isPending ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}
-                </button>
-              </>
-            ) : (
-              <button type="button" className="btn-light" onClick={() => setIsEditingProfile(true)}>
-                <Pencil size={16} className="me-2" aria-hidden="true" /> تعديل البيانات الشخصية
+          {isEditingProfile && (
+            <div className="acc-profile__actions">
+              <button type="button" className="btn-light" onClick={cancelProfileEdit} disabled={saveProfile.isPending}>إلغاء</button>
+              <button type="submit" className="btn-coral" disabled={saveProfile.isPending}>
+                {saveProfile.isPending ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </form>
       </section>
 
-      <EmailContactSync />
-      <PhoneChange />
+      <div className="acc-settings-grid">
+        <EmailContactSync />
+        <PhoneChange />
+      </div>
       <AddressBook />
-      <section className="acc-card mt-6">
+      <section className="acc-card">
         <h2 className="acc-card__title">الطلبات والعروض</h2>
         <p className="acc-card__sub">نسخة الـBackend الحالية لا تتضمن API للطلبات أو عروض الأسعار أو الفواتير أو الضمان. يمكنك استعراض لوحة محلية تجريبية دون إرسال بيانات إلى الخادم.</p>
         <Link to="/account?demo=orders" className="btn-light mt-4 inline-flex">عرض لوحة الطلبات التجريبية</Link>

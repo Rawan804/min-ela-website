@@ -43,7 +43,7 @@ export async function requestQuote(orderId: string, expectedVersion: number): Pr
   await wait()
   const stored = mockOrders.get(orderId)
   if (!stored) throw new Error('RESOURCE_NOT_FOUND')
-  const lines = mockQuoteLines(stored.service, { tripCount: stored.request.transportDetails?.tripCount })
+  const lines = mockQuoteLines(stored.service)
   return mockQuote(orderId, expectedVersion, lines)
 }
 

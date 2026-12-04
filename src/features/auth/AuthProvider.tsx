@@ -8,7 +8,7 @@ interface AuthContextValue {
   isReady: boolean
   configurationError: string | null
   startLogin: (returnTo?: string, loginHint?: string, connection?: string) => Promise<void>
-  startSignUp: () => Promise<void>
+  startSignUp: (returnTo?: string) => Promise<void>
   reauthenticate: () => Promise<void>
   completeCallback: () => Promise<string>
   logout: () => Promise<void>
@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
     const initialize = async () => {
       if (!isAuth0Configured()) {
-        setConfigurationError('أضف إعدادات Auth0 المطلوبة إلى ملف البيئة لتفعيل تسجيل الدخول.')
+        setConfigurationError('تسجيل الدخول غير متاح حالياً. يرجى المحاولة لاحقاً.')
         setIsReady(true)
         return
       }
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await restoreAuth0Session()
       } catch (error) {
         setToken(null)
-        setConfigurationError(error instanceof Error ? error.message : 'تعذرت استعادة جلسة تسجيل الدخول.')
+        setConfigurationError('تعذرت تهيئة تسجيل الدخول. يرجى المحاولة مرة أخرى.')
       } finally {
         if (active) setIsReady(true)
       }
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     configurationError,
     startLogin: (returnTo = '/account', loginHint, connection) =>
       beginAuth0Login({ returnTo, loginHint, connection }),
-    startSignUp: () => beginAuth0Login({ returnTo: '/register', signUp: true }),
+    startSignUp: (returnTo = '/register') => beginAuth0Login({ returnTo, signUp: true }),
     reauthenticate: () => beginAuth0Login({
       returnTo: '/account',
       maxAge: 0,

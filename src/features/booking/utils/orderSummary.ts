@@ -1,11 +1,31 @@
 import type { BookingData, ServiceId } from '../types/booking.types'
 import { formatDate, formatSlot, toArabicDigits } from './bookingSchedule'
-import { getLocationLabel } from './locationLabel'
 
 export interface SummaryRow { label: string; value: string }
 
-const place = (a: BookingData['route']['origin']) =>
-  `${getLocationLabel(a.location, '—')} · الطابق ${toArabicDigits(a.floor || '—')} · ${a.hasElevator ? 'يوجد مصعد' : 'لا يوجد مصعد'}`
+const propertyTypeLabel = (propertyType: BookingData['route']['origin']['propertyType']) => ({
+  APARTMENT: 'شقة',
+  HOUSE: 'منزل',
+  VILLA: 'فيلا',
+  OFFICE: 'مكتب',
+  WAREHOUSE: 'مستودع',
+  SHOP: 'متجر',
+  OTHER: 'أخرى',
+}[propertyType ?? 'OTHER'])
+
+const place = (a: BookingData['route']['origin']) => {
+  const elevator = a.elevatorType === 'FREIGHT' ? 'مصعد بضائع' : a.elevatorType === 'PASSENGER' ? 'مصعد ركاب' : 'لا يوجد مصعد'
+  const lines = [a.addressLine, a.building].filter(Boolean).join('، ')
+  const details = [
+    a.label,
+    lines,
+    `الطابق ${toArabicDigits(a.floor || '—')}`,
+    elevator,
+    propertyTypeLabel(a.propertyType),
+    a.accessNotes.trim() ? `ملاحظات الوصول: ${a.accessNotes.trim()}` : null,
+  ].filter(Boolean)
+  return details.join(' · ')
+}
 
 /** Summary rows shown in the review step. Only shows what the chosen flow actually collected. */
 export function buildSummary(service: ServiceId, d: BookingData): SummaryRow[] {
@@ -25,8 +45,7 @@ export function buildSummary(service: ServiceId, d: BookingData): SummaryRow[] {
     if (d.property.notes.trim()) rows.push({ label: 'ملاحظات', value: d.property.notes.trim() })
   }
   if (service === 'furniture') {
-    rows.push({ label: 'حجم النقلة', value: d.sizeMode === 'known' ? `${toArabicDigits(d.tripCount)} نقلة بالشاحنة` : 'معاينة مجانية لتقدير الحجم' })
-    if (d.sizeMode === 'expert') rows.push({ label: 'موعد زيارة المندوب', value: formatSlot(d.expertSlot) || 'يُحدد لاحقًا' })
+    rows.push({ label: 'تقدير حجم النقلة', value: d.sizeMode === 'known' ? 'أعرف حجم نقلتي' : 'طلب موظف لتقدير الحجم' })
   }
   if (service !== 'boxes') {
     rows.push({ label: service === 'boxes-move' ? 'عنوان الانطلاق' : 'عنوان استلام الأثاث', value: place(d.route.origin) })

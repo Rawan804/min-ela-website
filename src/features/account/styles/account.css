@@ -381,3 +381,63 @@
   }
   .acc-stat:hover, .acc-btn:hover:not(:disabled) { transform: none; }
 }
+
+.acc-shell--customer {
+  width: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), 68rem);
+  padding: 2rem 0 4rem;
+}
+.acc-shell--customer .acc-title { margin-top: 0.85rem; font-size: clamp(1.7rem, 2.8vw, 2.2rem); line-height: 1.35; }
+.acc-shell--customer .acc-lead { font-size: 0.95rem; }
+.acc-shell--customer > .acc-card,
+.acc-shell--customer > .acc-settings-grid { margin-top: 1rem; }
+.acc-shell--customer .acc-card { padding: 1rem 1.15rem; border: 1px solid var(--acc-line); border-radius: 1.1rem; }
+.acc-shell--customer .acc-card__title { font-size: 1.3rem; line-height: 1.35; }
+.acc-shell--customer .acc-card__sub { margin-top: 0.35rem; font-size: 0.86rem; line-height: 1.4; }
+
+.acc-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.acc-settings-grid > .acc-setting-card { min-width: 0; margin: 0; }
+.acc-setting-card > div { margin-top: 0.75rem; }
+.acc-setting-card .au-field { margin-bottom: 0.5rem; }
+.acc-setting-card .au-control { min-height: 2.7rem; }
+.acc-setting-card .au-input { height: 2.45rem; }
+
+.acc-profile__top { gap: 0.75rem; }
+.acc-profile__identity { gap: 0.75rem; }
+.acc-profile__avatar { width: 3.1rem; height: 3.1rem; font-size: 1.45rem; }
+.acc-profile__status { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+.acc-profile__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.acc-profile__edit { min-height: 2.35rem; padding: 0.35rem 0.7rem; font-size: 0.82rem; }
+.acc-profile__edit-hint { flex: none; color: var(--acc-coral); }
+.acc-profile__form { margin-top: 1rem; }
+.acc-profile__grid { gap: 0.7rem 0.9rem; }
+.acc-profile .au-control { min-height: 2.65rem; border-color: transparent; border-radius: 0.7rem; background: var(--acc-strip); }
+.acc-profile .au-input { height: 2.4rem; font-size: 0.95rem; }
+.acc-profile .au-control:focus-within { border-color: var(--acc-focus); background: var(--acc-surface); }
+.acc-profile.is-editing .au-control { border-color: var(--acc-line); background: var(--acc-surface); }
+.acc-profile.is-editing .au-control:focus-within { border-color: var(--acc-focus); }
+.acc-profile__readonly { cursor: default; font-weight: 700; }
+.acc-profile .au-hint { margin-top: 0.2rem; font-size: 0.75rem; }
+.acc-profile__actions { margin-top: 0.85rem; }
+
+.acc-address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-top: 0.8rem; }
+.acc-address-card { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 0.65rem; padding: 0.75rem; border: 1px solid var(--acc-line); border-radius: 0.85rem; background: var(--acc-strip); }
+.acc-address-card h3 { font-size: 0.95rem; line-height: 1.35; }
+.acc-address-card p { overflow-wrap: anywhere; }
+.acc-address-meta { margin-top: 0.35rem; font-size: 0.76rem; color: var(--acc-muted); }
+.acc-address-actions { display: flex; gap: 0.45rem; }
+.acc-address-actions .btn-light { min-height: 2.1rem; padding: 0.35rem 0.6rem; border-radius: 0.6rem; font-size: 0.78rem; }
+.acc-shell--customer .acc-address-form { gap: 0.65rem; }
+.acc-shell--customer .acc-address-form .field { min-height: 2.55rem; margin-top: 0.35rem; padding-block: 0.55rem; font-size: 0.9rem; }
+
+@media (max-width: 800px) {
+  .acc-settings-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+  .acc-shell--customer { padding: 1.4rem 0 3rem; }
+  .acc-shell--customer .acc-title { font-size: 1.65rem; }
+  .acc-shell--customer .acc-card { padding: 0.9rem; }
+  .acc-profile__top { align-items: flex-start; }
+  .acc-profile__tools { justify-content: flex-start; }
+  .acc-address-grid { grid-template-columns: minmax(0, 1fr); }
+}

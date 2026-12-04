@@ -13,11 +13,14 @@ function slotFromWindow(window: OrderWindow | null | undefined) {
 function addressFromSelection(selection: DraftAddressSelection | undefined) {
   if (!selection) return createInitialData().route.origin
   const { snapshot } = selection
-  const formattedAddress = [snapshot.addressLine, snapshot.building].filter(Boolean).join('، ')
   return {
     addressId: selection.addressId ?? undefined,
+    label: snapshot.label,
+    addressLine: snapshot.addressLine,
+    building: snapshot.building ?? '',
+    accessNotes: snapshot.accessNotes ?? '',
     location: {
-      formattedAddress,
+      formattedAddress: snapshot.addressLine,
       latitude: snapshot.latitude,
       longitude: snapshot.longitude,
       areaId: snapshot.areaId,
@@ -25,7 +28,7 @@ function addressFromSelection(selection: DraftAddressSelection | undefined) {
       governorateName: snapshot.governorateName,
     },
     floor: String(snapshot.floorNo),
-    hasElevator: snapshot.elevatorType !== 'NONE',
+    elevatorType: snapshot.elevatorType,
     propertyType: snapshot.propertyType,
   }
 }
@@ -51,7 +54,6 @@ export function bookingDataFromDraft(draft: DraftDetails): BookingData {
     days: draft.temporaryStorage.storageDays ?? 7,
   }
   data.sizeMode = draft.inspectionRequested ? 'expert' : 'known'
-  data.tripCount = draft.tripCount ?? 1
   data.selectedPackage = draft.packageId === null
     ? null
     : { id: String(draft.packageId), name: '', inspectionRequired: draft.inspectionRequested === true }

@@ -24,8 +24,12 @@ export interface BookingLocation {
 export type AddressPropertyType = 'APARTMENT' | 'HOUSE' | 'VILLA' | 'OFFICE' | 'WAREHOUSE' | 'SHOP' | 'OTHER'
 export interface AddressDraft {
   location: BookingLocation | null
+  label: string
+  addressLine: string
+  building: string
+  accessNotes: string
   floor: string
-  hasElevator: boolean | null
+  elevatorType: 'NONE' | 'PASSENGER' | 'FREIGHT' | null
   propertyType: AddressPropertyType | null
   addressId?: string
 }
@@ -47,8 +51,6 @@ export interface BookingData {
   moveSlot: SlotDraft
   storage: StorageDraft
   sizeMode: SizeMode | null
-  tripCount: number
-  expertSlot: SlotDraft
   selectedPackage: SelectedPackage | null
   property: PropertyDraft
   inspection: InspectionDraft

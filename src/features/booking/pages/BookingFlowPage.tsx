@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useBookingStore } from '../../../app/store/useBookingStore'
@@ -20,6 +20,8 @@ import { usePackages } from '../../packages/hooks/usePackages'
 import { useOrderDraftSession } from '../../orders/hooks/useOrderDraftSession'
 import { missingFieldLabels } from '../../orders/utils/draftFieldLabels'
 
+import { useAuth } from '../../auth/hooks/useAuth'
+
 export default function BookingFlowPage() {
   const { serviceId } = useParams()
   const [searchParams] = useSearchParams()
@@ -30,6 +32,8 @@ export default function BookingFlowPage() {
 function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: string }) {
   const reduceMotion = useReducedMotion()
   const [mobileStarted, setMobileStarted] = useState(false)
+  const auth = useAuth()
+  const location = useLocation()
   const setService = useBookingStore((s) => s.setService)
   const update = useBookingStore((s) => s.update)
   const confirmStep = useBookingStore((s) => s.confirmStep)
@@ -65,6 +69,10 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
       continueFrom(step)
       return
     }
+    if (!auth.isAuthenticated || draftSession.state === 'unauthenticated') {
+      continueFrom(step)
+      return
+    }
     try {
       await draftSession.saveStep(step.id)
       continueFrom(step)
@@ -76,6 +84,10 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
   const selectPackage = async (pkg: { id: string; name: string; inspectionPolicy: 'OPTIONAL' | 'REQUIRED' }) => {
     setMobileStarted(true)
     update({ selectedPackage: { id: pkg.id, name: pkg.name, inspectionRequired: pkg.inspectionPolicy === 'REQUIRED' } })
+    if (!auth.isAuthenticated || draftSession.state === 'unauthenticated') {
+      confirmStep(service, 'package')
+      return
+    }
     try {
       await draftSession.saveStep('package')
       confirmStep(service, 'package')
@@ -92,13 +104,13 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
 
   const serviceData = serviceDetail.data
 
-  if (draftSession.state === 'checking') return <div className="page-shell"><MinElaLoader label="جارٍ تجهيز مسودتك" /></div>
-  if (draftSession.state === 'unauthenticated') return (
+  if (draftSession.state === 'checking' && (auth.isAuthenticated || draftId)) return <div className="page-shell"><MinElaLoader label="جارٍ تجهيز مسودتك" /></div>
+  if (draftSession.state === 'unauthenticated' && draftId) return (
     <div className="page-shell" dir="rtl">
       <section className="card text-center">
         <h1 className="text-xl font-extrabold">سجّل الدخول لمتابعة الحجز</h1>
         <p className="mt-2 text-navy/65">يتم حفظ تفاصيل الحجز في مسودة مرتبطة بحسابك.</p>
-        <Link to="/login" className="btn-coral mt-5 inline-flex">تسجيل الدخول</Link>
+        <Link to={`/login?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`} className="btn-coral mt-5 inline-flex">تسجيل الدخول</Link>
       </section>
     </div>
   )

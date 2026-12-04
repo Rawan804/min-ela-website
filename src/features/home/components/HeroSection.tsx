@@ -20,9 +20,9 @@ export default function HeroSection() {
         </Reveal>
 
         <h1 className="hero-title font-extrabold">
-          <SplitText text=" مِن إلى … نقلتك الأذكى " delay={0.12} />
+          <SplitText text=" مِن إلى … نقلتك  " delay={0.12} />
           <span className="block">
-            <SplitText text="بكل سهولة!" className="text-coral" delay={0.42} />
+            <SplitText text="الأذكى" className="text-coral" delay={0.42} />
           </span>
         </h1>
 

@@ -8,7 +8,7 @@ export function useAuth() {
     isReady: provider.isReady,
     configurationError: provider.configurationError,
     login: provider.startLogin,
-    signUp: provider.startSignUp,
+    signUp: (returnTo?: string) => provider.startSignUp(returnTo),
     reauthenticate: provider.reauthenticate,
     completeCallback: provider.completeCallback,
     logout: async () => { setToken(null); await provider.logout() },

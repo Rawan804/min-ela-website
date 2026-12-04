@@ -8,6 +8,7 @@ import { fetchDraft, restartDraft, startDraft, updateDraft } from '../api/orders
 import type { DraftDetails, DraftRequirements, OrderSummary } from '../types/order.types'
 import { buildDraftPatch, saveAddressDraft } from '../utils/draftPatch'
 import { bookingDataFromDraft, confirmedStepsFor } from '../utils/draftBooking'
+import { clearGuestBooking, readGuestBooking, type GuestBookingSnapshot } from '../../booking/utils/guestBooking'
 import { orderErrorInfo } from '../utils/orderErrors'
 
 type SessionState = 'checking' | 'unauthenticated' | 'existing' | 'ready' | 'error'
@@ -24,6 +25,20 @@ function setSavedAddressId(key: 'boxDelivery' | 'boxReturn' | 'origin' | 'destin
 function summaryFromDetails(details: DraftDetails): OrderSummary {
   const { id, orderNumber, serviceId, packageId, status, version, createdAt, updatedAt } = details
   return { id, orderNumber, serviceId, packageId, status, version, createdAt, updatedAt }
+}
+
+async function persistGuestBooking(order: OrderSummary, snapshot: GuestBookingSnapshot) {
+  const patch = await buildDraftPatch(snapshot.service, snapshot.data, order.packageId, async (address, label) => {
+    if (address.addressId) return address.addressId
+    const addressId = await saveAddressDraft(address, label)
+    const key = label === 'استلام الصناديق' ? 'boxDelivery'
+      : label === 'إرجاع الصناديق' ? 'boxReturn'
+      : label === 'عنوان الانطلاق' ? 'origin'
+      : 'destination'
+    setSavedAddressId(key, addressId)
+    return addressId
+  })
+  return updateDraft(order.id, { ...patch, expectedVersion: order.version })
 }
 
 export function useOrderDraftSession(serviceId: number | undefined, service: ServiceId, draftId?: string) {
@@ -72,9 +87,24 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
           return
         }
 
+        const guestBooking = readGuestBooking(service)
+        if (guestBooking) hydrateDraft(service, guestBooking.data, guestBooking.confirmed)
         const result = await startDraft(serviceId)
         if (!active) return
+        if (guestBooking && result.created) {
+          const response = await persistGuestBooking(result.order, guestBooking)
+          if (!active) return
+          setCurrentOrder(response.order)
+          setRequirements(response.requirements)
+          clearGuestBooking()
+          setState('ready')
+          return
+        }
         setCurrentOrder(result.order)
+        if (guestBooking) {
+          setState('existing')
+          return
+        }
         if (result.created) {
           reset()
           setService(service)
@@ -92,7 +122,7 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
     }
     void initialize()
     return () => { active = false }
-  }, [authReady, draftId, loadIntoBooking, reset, service, serviceId, setCurrentOrder, setService, token, attempt])
+  }, [authReady, draftId, hydrateDraft, loadIntoBooking, reset, service, serviceId, setCurrentOrder, setService, token, attempt])
 
   const resume = useCallback(async () => {
     const current = orderRef.current
@@ -103,13 +133,14 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
     try {
       const details = await fetchDraft(current.id)
       if (details.serviceId !== serviceId) throw new Error('هذه المسودة لا تخص الخدمة المحددة.')
+      if (readGuestBooking(service)) clearGuestBooking()
       loadIntoBooking(details)
     } catch (reason) {
       setError(orderErrorInfo(reason, 'load').message)
     } finally {
       setIsSaving(false)
     }
-  }, [loadIntoBooking, serviceId])
+  }, [loadIntoBooking, service, serviceId])
 
   const restart = useCallback(async () => {
     const current = orderRef.current
@@ -117,18 +148,28 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
     setIsSaving(true)
     setError(null)
     try {
+      const guestBooking = readGuestBooking(service)
       const replacement = await restartDraft(current.id, current.version)
-      reset()
-      setService(service)
-      setCurrentOrder(replacement)
-      setRequirements(null)
-      setState('ready')
+      if (guestBooking) {
+        hydrateDraft(service, guestBooking.data, guestBooking.confirmed)
+        const response = await persistGuestBooking(replacement, guestBooking)
+        setCurrentOrder(response.order)
+        setRequirements(response.requirements)
+        clearGuestBooking()
+        setState('ready')
+      } else {
+        reset()
+        setService(service)
+        setCurrentOrder(replacement)
+        setRequirements(null)
+        setState('ready')
+      }
     } catch (reason) {
       setError(orderErrorInfo(reason, 'restart').message)
     } finally {
       setIsSaving(false)
     }
-  }, [reset, service, setCurrentOrder, setService])
+  }, [hydrateDraft, reset, service, setCurrentOrder, setService])
 
   const saveStep = useCallback(async (step: StepId) => {
     const current = orderRef.current
@@ -148,9 +189,6 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
         setSavedAddressId(key, addressId)
         return addressId
       })
-      if (service === 'furniture' && step === 'sizeMode' && data.sizeMode === 'expert') {
-        setWarning('سيُحفظ طلب المعاينة، لكن مواصفة Orders الحالية لا تدعم حفظ موعد المعاينة نفسه.')
-      }
       const response = await updateDraft(current.id, { ...patch, expectedVersion: current.version })
       setCurrentOrder(response.order)
       setRequirements(response.requirements)
