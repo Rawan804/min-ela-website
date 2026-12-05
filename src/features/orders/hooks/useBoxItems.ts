@@ -1,15 +1,47 @@
-import { useMemo, useState } from 'react'
-import type { BoxItem } from '../types/order.types'
-import { mockBoxItems } from '../mock/data'
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { DemoBox, DemoBoxItem } from '../mock/boxContents'
+import { demoBoxes } from '../mock/boxContents'
 
-/** Local demonstration data only; the Orders API contract has no box-content endpoint. */
+type NewDemoBoxItem = Omit<DemoBoxItem, 'id'>
+
+interface DemoBoxStore {
+  boxes: DemoBox[]
+  addItem: (boxId: string, item: NewDemoBoxItem) => void
+  updateItem: (boxId: string, item: DemoBoxItem) => void
+  removeItem: (boxId: string, itemId: string) => void
+}
+
+const useDemoBoxStore = create<DemoBoxStore>()(
+  persist(
+    (set) => ({
+      boxes: demoBoxes,
+      addItem: (boxId, item) => set((state) => ({
+        boxes: state.boxes.map((box) => box.id === boxId
+          ? { ...box, items: [...box.items, { ...item, id: crypto.randomUUID() }] }
+          : box),
+      })),
+      updateItem: (boxId, updatedItem) => set((state) => ({
+        boxes: state.boxes.map((box) => box.id === boxId
+          ? { ...box, items: box.items.map((item) => item.id === updatedItem.id ? updatedItem : item) }
+          : box),
+      })),
+      removeItem: (boxId, itemId) => set((state) => ({
+        boxes: state.boxes.map((box) => box.id === boxId
+          ? { ...box, items: box.items.filter((item) => item.id !== itemId) }
+          : box),
+      })),
+    }),
+    { name: 'min-ela-demo-box-contents-v1' },
+  ),
+)
+
+/** Frontend-only demo state. It deliberately does not call the Orders API. */
 export function useBoxItems() {
-  const [data] = useState<BoxItem[]>(mockBoxItems)
-  const [added, setAdded] = useState<BoxItem[]>([]); const [removedIds, setRemovedIds] = useState<number[]>([]); const [renamed, setRenamed] = useState<Record<number, string>>({})
-  const items = useMemo(() => [...data, ...added].filter((i) => !removedIds.includes(i.id)).map((i) => ({ ...i, name: renamed[i.id] ?? i.name })), [data, added, removedIds, renamed])
   return {
-    items, isLoading: false,
-    addItem: (name: string) => { const clean = name.trim(); if (clean) setAdded((a) => [...a, { id: Date.now(), name: clean }]) },
-    removeItem: (id: number) => setRemovedIds((ids) => [...ids, id]),
-    renameItem: (id: number, name: string) => { const clean = name.trim(); if (clean) setRenamed((r) => ({ ...r, [id]: clean })) } }
+    boxes: useDemoBoxStore((state) => state.boxes),
+    addItem: useDemoBoxStore((state) => state.addItem),
+    updateItem: useDemoBoxStore((state) => state.updateItem),
+    removeItem: useDemoBoxStore((state) => state.removeItem),
+  }
 }

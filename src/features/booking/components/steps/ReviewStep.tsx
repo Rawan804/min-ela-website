@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useBookingStore } from '../../../../app/store/useBookingStore'
 import { useAuth } from '../../../auth/hooks/useAuth'
 import type { DraftSession } from '../../../orders/hooks/useOrderDraftSession'
-import { quoteIssuanceBlocker } from '../../../orders/utils/quoteSupport'
 import { useQuoteActions } from '../../hooks/useQuoteActions'
 import type { ServiceId } from '../../types/booking.types'
 import { saveGuestBooking } from '../../utils/guestBooking'
@@ -19,9 +18,8 @@ export default function ReviewStep({ service, draft }: { service: ServiceId; dra
   const navigate = useNavigate()
   const [checkoutError, setCheckoutError] = useState('')
   const rows = buildSummary(service, data)
-  // تلميح مسبق لمن سجّل دخوله: لا حاجة لزر يعرف مسبقاً أن الباك لن يصدر له عرضاً آلياً.
-  const blocker = auth.isAuthenticated ? quoteIssuanceBlocker(service, data) : null
-  const infoMessage = blocker ?? (quote.status === 'unsupported' ? quote.message : null)
+  const infoMessage = quote.status === 'unsupported' ? quote.message : null
+  const wantsAssessment = service === 'furniture' && data.sizeMode === 'expert'
   const confirmOrder = async () => {
     if (!auth.isAuthenticated) {
       try {
@@ -45,13 +43,18 @@ export default function ReviewStep({ service, draft }: { service: ServiceId; dra
       {quote.status === 'error' && <p role="alert" className="bk-hint bk-hint--error">{quote.message}</p>}
       {checkoutError && <p role="alert" className="bk-hint bk-hint--error">{checkoutError}</p>}
       {infoMessage && <p role="status" className="bk-hint">{infoMessage}</p>}
-      {quote.status === 'quoted' ? (
+      {quote.status === 'assessment' ? (
+        <>
+          <p role="status" className="bk-hint">تم تسجيل طلب المعاينة لطلبك {quote.order.orderNumber}. سيصدر العرض النهائي بعد اعتماد المعاينة، ولم يُؤكَّد أي حجز بعد.</p>
+          <div className="bk-section__footer"><Link to={`/orders/${encodeURIComponent(quote.order.id)}`} className="bk-btn-navy bk-btn-action">متابعة الطلب وعرض التفاصيل</Link></div>
+        </>
+      ) : quote.status === 'quoted' ? (
         <>
           <p role="status" className="bk-hint">صدر عرض السعر رقم {toArabicDigits(quote.quote.quoteNo)} لطلبك {quote.order.orderNumber}. لم يُؤكَّد أي حجز بعد.</p>
           <div className="bk-section__footer"><Link to={`/orders/${encodeURIComponent(quote.order.id)}`} className="bk-btn-navy bk-btn-action">متابعة الطلب وعرض التفاصيل</Link></div>
         </>
-      ) : !blocker && (
-        <div className="bk-section__footer"><button type="button" className="bk-btn-coral bk-btn-action" disabled={quote.status === 'loading' || (auth.isAuthenticated && !draft?.order)} onClick={() => void confirmOrder()}>{quote.status === 'loading' ? 'جارٍ طلب العرض…' : auth.isAuthenticated ? 'طلب عرض السعر' : 'تسجيل الدخول وطلب عرض السعر'}</button></div>
+      ) : (
+        <div className="bk-section__footer"><button type="button" className="bk-btn-coral bk-btn-action" disabled={quote.status === 'loading' || (auth.isAuthenticated && !draft?.order)} onClick={() => void confirmOrder()}>{quote.status === 'loading' ? (wantsAssessment ? 'جارٍ طلب المعاينة…' : 'جارٍ طلب العرض…') : auth.isAuthenticated ? (wantsAssessment ? 'طلب المعاينة' : 'طلب عرض السعر') : (wantsAssessment ? 'تسجيل الدخول وطلب المعاينة' : 'تسجيل الدخول وطلب عرض السعر')}</button></div>
       )}
     </div>
   )

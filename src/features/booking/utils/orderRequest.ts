@@ -18,13 +18,10 @@ export const toAddressInput = (a: AddressDraft) => ({
   areaId: a.location?.areaId,
 })
 
-const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString()
-
-/** The spec requires start/end for storage; Figma only asks for a duration, so it starts when the service ends. TODO(API): confirm. */
-function storageWindow(service: ServiceId, d: BookingData): StorageRequest | null {
-  const anchor: Window | null = service === 'boxes' ? d.boxSchedule.return.window : d.moveSlot.window
-  if (!d.storage.requested || !anchor) return null
-  return { requestedStartAt: anchor.endAt, requestedEndAt: addDays(anchor.endAt, d.storage.days) }
+function storageWindow(d: BookingData): StorageRequest | null {
+  if (!d.storage.requested) return null
+  if (!d.storage.startDate || !d.storage.endDate) throw new Error('حدد تاريخ بداية التخزين وتاريخ انتهائه.')
+  return { storageStartDate: d.storage.startDate, storageEndDate: d.storage.endDate }
 }
 
 export const needsAssessment = (service: ServiceId, d: BookingData) =>
@@ -34,8 +31,7 @@ export const needsAssessment = (service: ServiceId, d: BookingData) =>
 export function buildOrderRequest(service: ServiceId, serviceId: number, d: BookingData, ids: Record<string, Address>): OrderRequest {
   const stop = (stopType: OrderStopInput['stopType'], key: string, window?: Window | null): OrderStopInput =>
     ({ stopType, addressId: ids[key]?.id ?? '', ...(window ? { window } : {}) })
-  const storage = storageWindow(service, d)
-  const storageNote = d.storage.requested && !storage ? `تخزين مؤقت لمدة ${d.storage.days} أيام (يُحدد الموعد بعد المعاينة).` : undefined
+  const storage = storageWindow(d)
   const base = { serviceId, ...(storage ? { storage } : {}) }
   switch (service) {
     case 'boxes':
@@ -44,11 +40,10 @@ export function buildOrderRequest(service: ServiceId, serviceId: number, d: Book
       return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'origin'), stop('BOX_RETURN_PICKUP', 'destination'), stop('PICKUP', 'origin', d.moveSlot.window), stop('DROPOFF', 'destination')] }
     case 'furniture': {
       const known = d.sizeMode === 'known'
-      return { ...base, ...(storageNote ? { customerNotes: storageNote } : {}),
-        stops: [stop('PICKUP', 'origin', known ? d.moveSlot.window : null), stop('DROPOFF', 'destination')] }
+      return { ...base, stops: [stop('PICKUP', 'origin', known ? d.moveSlot.window : null), stop('DROPOFF', 'destination')] }
     }
     case 'full': {
-      const notes = [d.property.notes.trim(), storageNote].filter(Boolean).join('\n')
+      const notes = d.property.notes.trim()
       return { ...base, packageId: d.selectedPackage?.id, propertyDetails: { roomsCount: d.property.roomsCount, areaM2: d.property.areaM2 },
         ...(notes ? { customerNotes: notes } : {}), stops: [stop('PICKUP', 'origin', d.moveSlot.window), stop('DROPOFF', 'destination')] }
     }

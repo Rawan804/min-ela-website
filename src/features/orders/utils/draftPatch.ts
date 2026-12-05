@@ -1,4 +1,4 @@
-import { createAddress } from '../../catalog/api/catalogApi'
+import { createAddress, isBoxRentalServiceCode, isPackageConfigurableComponent, isTemporaryStorageComponent } from '../../catalog/api/catalogApi'
 import type { AddressDraft, BookingData, ServiceId } from '../../booking/types/booking.types'
 import { buildAddressInput } from '../../addresses/utils/addressForm'
 import type { DraftAddressesUpdate, DraftWindows, UpdateDraftInput } from '../types/order.types'
@@ -8,22 +8,6 @@ type EnsureAddressId = (address: AddressDraft, label: string) => Promise<string>
 
 function slotWindow(slot: BookingData['moveSlot']) {
   return slot.window ? { startAt: slot.window.startAt, endAt: slot.window.endAt } : undefined
-}
-
-function addCalendarDays(date: string, days: number) {
-  const value = new Date(`${date}T00:00:00.000Z`)
-  value.setUTCDate(value.getUTCDate() + days)
-  return value.toISOString().slice(0, 10)
-}
-
-function storageDates(service: ServiceId, data: BookingData) {
-  const anchor = service === 'boxes' ? data.boxSchedule.return.window : data.moveSlot.window
-  if (!anchor || data.storage.days < 1) return {}
-  const storageStartDate = anchor.endAt.slice(0, 10)
-  return {
-    storageStartDate,
-    storageEndDate: addCalendarDays(storageStartDate, data.storage.days),
-  }
 }
 
 async function ensureAddressId(address: AddressDraft, label: string, ensureId: EnsureAddressId) {
@@ -41,11 +25,28 @@ export async function buildDraftPatch(
 
   if (service === 'boxes' || service === 'boxes-move') {
     if (data.boxCount > 0) patch.boxQuantity = data.boxCount
+    // مدخلات الحاسبة (اختيارية) تُرسل مع boxQuantity؛ الكمية النهائية هي ما اختاره العميل وليس التقدير.
+    const calc = data.calculator
+    if (data.boxCount > 0 && calc.category && calc.density && calc.rooms >= 1 && calc.rooms <= 200) {
+      patch.boxCalculator = { propertyType: calc.category, roomsCount: calc.rooms, density: calc.density }
+    }
+  }
+  if (service === 'boxes-move') {
+    patch.extraComponentCodes = data.packingMode === 'company' ? ['PACKING'] : []
   }
 
   if (service === 'full' && data.selectedPackage) {
     const packageId = Number(data.selectedPackage.id)
     if (Number.isInteger(packageId) && packageId > 0 && packageId !== existingPackageId) patch.packageId = packageId
+    const allowedCodes = data.selectedPackage.allowedExtraComponentCodes
+    if (allowedCodes) {
+      const allowed = new Set(allowedCodes.map((code) => code.trim().toUpperCase()))
+      patch.extraComponentCodes = data.extraComponentCodes.filter((code) =>
+        allowed.has(code.trim().toUpperCase())
+        && isPackageConfigurableComponent(code)
+        && !isTemporaryStorageComponent(code)
+        && !isBoxRentalServiceCode(code))
+    }
   }
 
   const addressUpdates: DraftAddressesUpdate = {}
@@ -60,10 +61,6 @@ export async function buildDraftPatch(
     const destinationAddressId = await ensureAddressId(data.route.destination, 'عنوان الوجهة', ensureId)
     if (originAddressId) addressUpdates.originAddressId = originAddressId
     if (destinationAddressId) addressUpdates.destinationAddressId = destinationAddressId
-    if (service === 'boxes-move') {
-      if (originAddressId) addressUpdates.boxDeliveryAddressId = originAddressId
-      if (destinationAddressId) addressUpdates.boxReturnAddressId = destinationAddressId
-    }
   }
   if (Object.keys(addressUpdates).length) patch.addresses = addressUpdates
 
@@ -75,10 +72,22 @@ export async function buildDraftPatch(
     if (boxReturn) windows.boxReturn = boxReturn
   }
   if (service === 'boxes-move') {
-    windows.boxDelivery = null
-    windows.boxReturn = null
+    const boxDelivery = slotWindow(data.boxSchedule.delivery)
+    const boxReturn = slotWindow(data.boxSchedule.return)
+    const moving = slotWindow(data.moveSlot)
+    if (boxDelivery) windows.boxDelivery = boxDelivery
+    if (moving) windows.moving = moving
+    if (boxReturn) windows.boxReturn = boxReturn
   }
-  if (service === 'boxes-move' || service === 'full' || (service === 'furniture' && data.sizeMode === 'known')) {
+  if (service === 'full') {
+    const boxDelivery = slotWindow(data.boxSchedule.delivery)
+    const boxReturn = slotWindow(data.boxSchedule.return)
+    const moving = slotWindow(data.moveSlot)
+    if (boxDelivery) windows.boxDelivery = boxDelivery
+    if (moving) windows.moving = moving
+    if (boxReturn) windows.boxReturn = boxReturn
+  }
+  if (service === 'furniture') {
     const moving = slotWindow(data.moveSlot)
     if (moving) windows.moving = moving
   }
@@ -92,9 +101,6 @@ export async function buildDraftPatch(
       }
     }
     patch.customerNotes = data.property.notes.trim() || null
-    if (data.selectedPackage?.inspectionRequired || data.inspection.requested !== null) {
-      patch.inspectionRequested = Boolean(data.selectedPackage?.inspectionRequired || data.inspection.requested)
-    }
   } else if (service === 'furniture' && data.sizeMode !== null) {
     patch.inspectionRequested = data.sizeMode === 'expert'
   }
@@ -102,7 +108,10 @@ export async function buildDraftPatch(
   if (data.storage.requested !== null) {
     patch.temporaryStorage = {
       requested: data.storage.requested,
-      ...(data.storage.requested ? storageDates(service, data) : {}),
+      ...(data.storage.requested ? {
+        storageStartDate: data.storage.startDate,
+        storageEndDate: data.storage.endDate,
+      } : {}),
     }
   }
 

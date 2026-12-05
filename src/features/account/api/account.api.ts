@@ -9,5 +9,11 @@ export const accountApi: AccountApi = {
 }
 export const isLocalDemoApi = true
 
-/** Local demo availability only; the current backend has no availability endpoint. */
-export { getAvailabilityWindows } from '../../booking/api/booking.api'
+/**
+ * Local demo availability for the `?demo=orders` view only. The real endpoint (GET /v1/availability/windows) has no
+ * inspection phase, so this fixture never reaches the backend and is not used by the real booking flow.
+ */
+export async function getDemoInspectionWindows(query: { date: string }): Promise<Array<{ startAt: string; endAt: string }>> {
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  return [['10:00', '12:00'], ['12:00', '14:00'], ['16:00', '18:00']].map(([from, to]) => ({ startAt: `${query.date}T${from}:00+03:00`, endAt: `${query.date}T${to}:00+03:00` }))
+}

@@ -36,11 +36,17 @@ export interface AddressDraft {
 }
 export interface SlotDraft { date: string; window: Window | null }
 export interface CalculatorDraft { category: PackagePropertyCategory | null; rooms: number; density: CalculatorDensity | null }
-export interface StorageDraft { requested: boolean | null; days: number }
+export interface StorageDraft { requested: boolean | null; startDate: string; endDate: string }
 export type SizeMode = 'known' | 'expert'
-export interface SelectedPackage { id: string; name: string; inspectionRequired: boolean }
+export interface SelectedPackage {
+  id: string
+  name: string
+  inspectionRequired: boolean
+  allowedExtraComponentCodes?: string[]
+}
 export interface PropertyDraft { roomsCount: number; areaM2: number; notes: string }
-export interface InspectionDraft { requested: boolean | null; slot: SlotDraft }
+export interface InspectionDraft { requested: boolean | null }
+export type PackingMode = 'self' | 'company'
 
 /** Everything the user enters. Kept in one object so values survive step navigation. */
 export interface BookingData {
@@ -51,6 +57,8 @@ export interface BookingData {
   route: { origin: AddressDraft; destination: AddressDraft }
   moveSlot: SlotDraft
   storage: StorageDraft
+  packingMode: PackingMode | null
+  extraComponentCodes: string[]
   sizeMode: SizeMode | null
   selectedPackage: SelectedPackage | null
   property: PropertyDraft
@@ -62,7 +70,8 @@ export type QuoteState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'unsupported'; message: string }
+  | { status: 'assessment'; order: QuotedOrderRef }
   | { status: 'error'; message: string }
   | { status: 'quoted'; order: QuotedOrderRef; quote: Quote }
 
-export type StepId = 'quantity' | 'addresses' | 'schedule' | 'route' | 'storage' | 'sizeMode' | 'package' | 'property' | 'inspection' | 'review'
+export type StepId = 'quantity' | 'addresses' | 'schedule' | 'route' | 'storage' | 'sizeMode' | 'packing' | 'package' | 'property' | 'review'

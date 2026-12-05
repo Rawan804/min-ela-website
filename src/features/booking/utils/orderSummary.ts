@@ -1,7 +1,15 @@
 import type { BookingData, ServiceId } from '../types/booking.types'
 import { formatDate, formatSlot, toArabicDigits } from './bookingSchedule'
+import { isBoxRentalServiceCode, isTemporaryStorageComponent } from '../../catalog/api/catalogApi'
 
 export interface SummaryRow { label: string; value: string }
+
+const EXTRA_COMPONENT_LABELS: Record<string, string> = {
+  PACKING: 'التعبئة والتغليف',
+  DISASSEMBLY: 'فك الأثاث',
+  ASSEMBLY: 'تركيب الأثاث',
+  ARRANGEMENT: 'ترتيب الأثاث',
+}
 
 const propertyTypeLabel = (propertyType: BookingData['route']['origin']['propertyType']) => ({
   APARTMENT: 'شقة',
@@ -33,6 +41,7 @@ export function buildSummary(service: ServiceId, d: BookingData): SummaryRow[] {
   const hasBoxes = service === 'boxes' || service === 'boxes-move'
   if (hasBoxes) {
     rows.push({ label: 'عدد الصناديق', value: toArabicDigits(d.boxCount) })
+    if (service === 'boxes-move') rows.push({ label: 'التعبئة', value: d.packingMode === 'company' ? 'بواسطة الشركة' : 'ذاتية' })
     if (service === 'boxes') {
       rows.push({ label: 'عنوان استلام الصناديق', value: place(d.boxAddresses.delivery) })
       rows.push({ label: 'عنوان إرجاع الصناديق', value: place(d.boxAddresses.return) })
@@ -43,22 +52,32 @@ export function buildSummary(service: ServiceId, d: BookingData): SummaryRow[] {
   if (service === 'full' && d.selectedPackage) {
     rows.push({ label: 'الباقة المختارة', value: d.selectedPackage.name })
     rows.push({ label: 'عدد الغرف', value: toArabicDigits(d.property.roomsCount) })
-    rows.push({ label: 'المساحة التقريبية', value: `${toArabicDigits(d.property.areaM2)} م²` })
+    if (d.property.areaM2 > 0) rows.push({ label: 'المساحة التقريبية', value: `${toArabicDigits(d.property.areaM2)} م²` })
+    const extras = d.extraComponentCodes
+      .filter((code) => !isTemporaryStorageComponent(code) && !isBoxRentalServiceCode(code))
+      .map((code) => EXTRA_COMPONENT_LABELS[code] ?? code)
+    if (extras.length > 0) rows.push({ label: 'الخدمات الإضافية', value: extras.join('، ') })
     if (d.property.notes.trim()) rows.push({ label: 'ملاحظات', value: d.property.notes.trim() })
+  }
+  if (service === 'boxes-move' || service === 'full') {
+    rows.push({ label: 'موعد توصيل الصناديق', value: formatSlot(d.boxSchedule.delivery) })
+    rows.push({ label: 'موعد النقل', value: formatSlot(d.moveSlot) })
+    rows.push({ label: 'موعد إرجاع الصناديق', value: formatSlot(d.boxSchedule.return) })
   }
   if (service === 'furniture') {
     rows.push({ label: 'تقدير حجم النقلة', value: d.sizeMode === 'known' ? 'أعرف حجم نقلتي' : 'طلب موظف لتقدير الحجم' })
+    rows.push({ label: 'موعد النقل', value: formatSlot(d.moveSlot) })
   }
   if (service !== 'boxes') {
     rows.push({ label: service === 'boxes-move' ? 'عنوان الانطلاق' : 'عنوان استلام الأثاث', value: place(d.route.origin) })
     rows.push({ label: 'عنوان الوجهة', value: place(d.route.destination) })
-    if (d.moveSlot.window && service !== 'furniture') rows.push({ label: 'موعد النقل', value: formatSlot(d.moveSlot) })
-    if (service === 'furniture' && d.sizeMode === 'known') rows.push({ label: 'موعد النقل المفضل', value: formatSlot(d.moveSlot) })
+    if (d.moveSlot.window && service !== 'furniture' && service !== 'boxes-move' && service !== 'full') rows.push({ label: 'موعد النقل', value: formatSlot(d.moveSlot) })
   }
-  if (service === 'full') {
-    const inspect = d.selectedPackage?.inspectionRequired || d.inspection.requested
-    rows.push({ label: 'المعاينة قبل النقل', value: inspect ? (formatSlot(d.inspection.slot) || 'مطلوبة — الموعد يُحدد لاحقًا') : 'غير مطلوبة' })
-  }
-  rows.push({ label: 'التخزين المؤقت', value: d.storage.requested ? `${toArabicDigits(d.storage.days)} أيام (يُسعَّر منفصلًا)` : 'غير مضاف' })
+  rows.push({
+    label: 'التخزين المؤقت',
+    value: d.storage.requested
+      ? `${formatDate(d.storage.startDate)} – ${formatDate(d.storage.endDate)} (يُسعَّر منفصلًا)`
+      : 'غير مضاف',
+  })
   return rows.filter((r) => r.value !== formatDate(''))
 }

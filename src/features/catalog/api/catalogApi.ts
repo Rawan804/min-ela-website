@@ -19,6 +19,9 @@ export interface ServiceComponentPublic {
   description: string
 }
 
+export const isTemporaryStorageComponent = (code: string) => code.trim().toUpperCase() === 'TEMPORARY_STORAGE'
+export const isBoxRentalServiceCode = (code: string) => code.trim().toUpperCase() === 'BOX_RENTAL'
+
 export interface ServicePublicDetail extends ServicePublic {
   supportedComponents: ServiceComponentPublic[]
 }
@@ -46,6 +49,29 @@ export interface PackagePublicDto {
   imageUrl?: string
 }
 
+type PackageComponentFlag = 'includesPacking' | 'includesDisassembly' | 'includesAssembly' | 'includesArrangement'
+
+const PACKAGE_COMPONENT_FLAGS: Record<string, PackageComponentFlag> = {
+  PACKING: 'includesPacking',
+  DISASSEMBLY: 'includesDisassembly',
+  ASSEMBLY: 'includesAssembly',
+  ARRANGEMENT: 'includesArrangement',
+}
+
+export const isPackageConfigurableComponent = (code: string) =>
+  Object.prototype.hasOwnProperty.call(PACKAGE_COMPONENT_FLAGS, code.trim().toUpperCase())
+
+export function getPackageExtraComponents(components: ServiceComponentPublic[], packageData: PackagePublicDto) {
+  return components.filter((component) => {
+    const code = component.code.trim().toUpperCase()
+    const packageFlag = PACKAGE_COMPONENT_FLAGS[code]
+    return packageFlag !== undefined
+      && !packageData[packageFlag]
+      && !isTemporaryStorageComponent(code)
+      && !isBoxRentalServiceCode(code)
+  })
+}
+
 export interface PackageCardData {
   id: string
   serviceId: number
@@ -55,6 +81,7 @@ export interface PackageCardData {
   rentalSummary: string
   includes: string[]
   paidAddOns: string[]
+  optionalExtraComponentCodes?: string[]
   inspectionPolicy: 'OPTIONAL' | 'REQUIRED'
   description: string
 }
@@ -119,6 +146,9 @@ function toPackageCard(pkg: PackagePublicDto): PackageCardData {
     rentalSummary: pkg.includedRentalDays > 0 ? `${pkg.includedRentalDays} أيام تأجير صناديق` : pkg.description,
     includes: componentText(pkg),
     paidAddOns: [],
+    optionalExtraComponentCodes: Object.entries(PACKAGE_COMPONENT_FLAGS)
+      .filter(([, flag]) => !pkg[flag])
+      .map(([code]) => code),
     inspectionPolicy: pkg.inspectionRequired ? 'REQUIRED' : 'OPTIONAL',
     description: pkg.description,
   }

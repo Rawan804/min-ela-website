@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { useBookingStore } from '../../../../app/store/useBookingStore'
+import { orderErrorInfo } from '../../../orders/utils/orderErrors'
 import { estimateBoxes } from '../../api/booking.api'
 import { useCatalogServiceId } from '../../hooks/useCatalogServiceId'
 import type { ServiceId } from '../../types/booking.types'
@@ -38,15 +39,15 @@ export default function QuantityStep({ service }: { service: ServiceId }) {
     try {
       const { estimatedQuantity } = await estimateBoxes({
         serviceId: serviceId ?? 0,
-        propertyCategory: calculator.category,
+        propertyType: calculator.category,
         roomsCount: calculator.rooms,
         density: calculator.density,
       })
 
       setSuggested(estimatedQuantity)
       update({ boxCount: estimatedQuantity })
-    } catch {
-      setHint('الحاسبة غير متاحة من الخادم حالياً. أدخل العدد يدوياً.')
+    } catch (error) {
+      setHint(orderErrorInfo(error, 'box-calculator').message)
     } finally {
       setBusy(false)
     }
@@ -129,10 +130,6 @@ export default function QuantityStep({ service }: { service: ServiceId }) {
               أجب عن الأسئلة لنقدّر لك العدد المناسب.
             </p>
           </div>
-
-          <p role="note" className="bk-hint">
-            نتيجة تجريبية محلية وليست تقديراً من Backend.
-          </p>
 
           <div className="bk-panel__row">
             <RadioRow

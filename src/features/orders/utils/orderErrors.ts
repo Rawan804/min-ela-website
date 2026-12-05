@@ -3,6 +3,7 @@ import axios from 'axios'
 export type OrderOperation =
   | 'list' | 'start' | 'load' | 'save' | 'delete' | 'restart'
   | 'details' | 'timeline' | 'quote-request' | 'quote-list' | 'quote-details' | 'quote-reject'
+  | 'quote-accept' | 'assessment-request' | 'box-calculator'
 
 /** ما الذي يجب أن تفعله الواجهة بعد الخطأ. */
 export type OrderErrorAction = 'none' | 'retry' | 'refresh' | 'login'
@@ -29,6 +30,20 @@ const BY_CODE: Record<string, { message: string; action: OrderErrorAction }> = {
     action: 'retry',
   },
   // Swagger (POST /quotes، 503): سياسة التسعير الإنتاجية غير مهيأة.
+  // Swagger (POST /accept): العرض تغيّر أو لم يعد صالحاً للقبول؛ لا نقبل مبلغاً قديماً.
+  QUOTE_REQUEST_CHANGED: {
+    message: 'تغيّر هذا العرض بعد عرضه عليك، لذلك لم يُؤكَّد الطلب. راجع العرض المحدَّث ثم أعد المحاولة.',
+    action: 'refresh',
+  },
+  QUOTE_NOT_ACCEPTABLE: {
+    message: 'لم يعد هذا العرض قابلاً للقبول (منتهي الصلاحية أو غير فعّال). لم يُؤكَّد الطلب.',
+    action: 'refresh',
+  },
+  // Swagger (POST /box-calculator/estimate): الحاسبة لخدمتي الصناديق فقط.
+  BOX_CALCULATOR_NOT_APPLICABLE: {
+    message: 'حاسبة الصناديق غير متاحة لهذه الخدمة. أدخل عدد الصناديق يدوياً.',
+    action: 'none',
+  },
   QUOTE_POLICY_NOT_CONFIGURED: {
     message: 'خدمة التسعير غير جاهزة حالياً، ولم يُصدر أي عرض. حاول لاحقاً.',
     action: 'none',
@@ -52,6 +67,21 @@ function quoteByStatus(status: number | undefined, op: OrderOperation): { messag
       if (status === 422) return { message: 'تعذّر إصدار عرض السعر لهذا الطلب: إما أن بياناته غير مكتملة، أو أن هذه الخدمة لا يصدر لها عرض آلي حالياً. لم يُصدر أي عرض.', action: 'none' }
       if (status === 503) return { message: 'خدمة التسعير غير متاحة مؤقتاً، ولم يُصدر أي عرض. حاول لاحقاً.', action: 'retry' }
       return null
+    case 'quote-accept':
+      if (status === 404) return { message: 'لم نعثر على هذا العرض أو هذا الطلب.', action: 'refresh' }
+      if (status === 409) return { message: 'تعذّر تأكيد الطلب: ربما تغيّر العرض أو انتهت صلاحيته أو تغيّرت نسخة الطلب. لم يُؤكَّد شيء، وسنعرض لك آخر حالة.', action: 'refresh' }
+      if (status === 422) return { message: 'تعذّر تأكيد الطلب بحسب شروط الخدمة. لم يُؤكَّد أي حجز.', action: 'none' }
+      if (status === 503) return { message: 'الخدمة غير متاحة مؤقتاً، ولم يُؤكَّد أي حجز. حاول لاحقاً.', action: 'retry' }
+      return null
+    case 'assessment-request':
+      if (status === 404) return { message: 'لم نعثر على هذا الطلب. ربما لم يعد متاحاً في حسابك.', action: 'none' }
+      if (status === 409) return { message: 'تغيّر الطلب قبل إرسال طلب المعاينة. حدّثنا بياناته ثم أعد المحاولة. لم يُسجَّل طلب المعاينة.', action: 'refresh' }
+      if (status === 422) return { message: 'تعذّر طلب المعاينة لهذا الطلب: بياناته غير مكتملة أو لا تدعم الخدمة المعاينة. لم يُسجَّل طلب المعاينة.', action: 'none' }
+      if (status === 503) return { message: 'الخدمة غير متاحة مؤقتاً. لم يُسجَّل طلب المعاينة، حاول لاحقاً.', action: 'retry' }
+      return null
+    case 'box-calculator':
+      if (status === 422) return { message: 'تعذّر تقدير العدد بهذه المدخلات أو لهذه الخدمة. أدخل العدد يدوياً.', action: 'none' }
+      return { message: 'الحاسبة غير متاحة من الخادم حالياً. أدخل العدد يدوياً.', action: 'none' }
     case 'quote-reject':
       if (status === 404) return { message: 'لم نعثر على هذا العرض أو هذا الطلب.', action: 'refresh' }
       // 409: نسخة طلب قديمة أو عرض منتهي الصلاحية أو لم يعد فعّالاً.

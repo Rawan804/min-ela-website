@@ -1,8 +1,8 @@
 import { useBookingStore } from '../../../../app/store/useBookingStore'
-import NumericInput from '../NumericInput'
 import RadioRow from '../RadioRow'
+import { getLocalDateValue } from '../../utils/bookingSchedule'
 
-/** Duration fields appear only when the user opts in. Declining keeps the typed days but they are never sent. */
+/** Storage dates are required only when the customer opts in. */
 export default function StorageStep() {
   const { storage } = useBookingStore((s) => s.data)
   const update = useBookingStore((s) => s.update)
@@ -12,11 +12,18 @@ export default function StorageStep() {
         options={[{ value: 'yes', label: 'أضف التخزين إلى طلبي' }, { value: 'no', label: 'لا أحتاج تخزينًا' }]}
         onChange={(v) => update({ storage: { ...storage, requested: v === 'yes' } })} />
       {storage.requested && (
-        <div className="bk-stack">
-          <span className="bk-label">مدة التخزين المتوقعة</span>
-          <NumericInput label="مدة التخزين المتوقعة" suffix="أيام" value={storage.days > 0 ? String(storage.days) : ''} placeholder="٧"
-            onChange={(v) => update({ storage: { ...storage, days: Number(v || 0) } })} />
-          <p className="bk-hint">يُسعَّر التخزين بشكل منفصل حسب المدة والمساحة والتوافر.</p>
+        <div className="bk-grid-2">
+          <label className="bk-label-wrap">
+            <span className="bk-label">تاريخ بداية التخزين</span>
+            <input type="date" className="bk-field bk-field--input" min={getLocalDateValue()} value={storage.startDate}
+              onChange={(event) => update({ storage: { ...storage, startDate: event.target.value, endDate: storage.endDate && storage.endDate <= event.target.value ? '' : storage.endDate } })} />
+          </label>
+          <label className="bk-label-wrap">
+            <span className="bk-label">تاريخ انتهاء التخزين</span>
+            <input type="date" className="bk-field bk-field--input" min={storage.startDate || getLocalDateValue()} value={storage.endDate}
+              onChange={(event) => update({ storage: { ...storage, endDate: event.target.value } })} />
+          </label>
+          <p className="bk-hint bk-span-2">تاريخ الانتهاء هو يوم إخراج الأغراض، ويحسب الخادم مدة التخزين تلقائيًا.</p>
         </div>
       )}
     </div>

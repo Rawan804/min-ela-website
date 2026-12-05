@@ -1,4 +1,4 @@
-/** DTOs for the opt-in local booking demo. These are not contracts supported by the current backend. */
+/** DTOs for the booking flow. Availability / calculator contracts follow the Swagger (CUS-023, box-calculator); the rest are legacy local shapes. */
 export interface ApiEnvelope<T> { data: T; requestId: string }
 
 export type Decimal = string
@@ -23,7 +23,7 @@ export interface Address extends AddressInput { id: string }
 export interface OrderStopInput { stopType: OrderStopType; addressId: string; window?: Window }
 export interface BoxDetails { quantity: number }
 export interface PropertyDetails { areaM2?: number; roomsCount?: number }
-export interface StorageRequest { requestedStartAt: string; requestedEndAt: string }
+export interface StorageRequest { storageStartDate: string; storageEndDate: string }
 export interface OrderRequest {
   serviceId: number
   packageId?: string
@@ -37,11 +37,14 @@ export interface OrderRequest {
 export type OrderStatus = 'DRAFT' | 'AWAITING_INSPECTION' | 'AWAITING_APPROVAL' | 'CONFIRMED' | 'SCHEDULED'
 export interface OrderDetail { id: string; orderNumber: string; serviceId: number; status: OrderStatus; version: number }
 
-export interface CalculatorInput { serviceId: number; propertyCategory: PackagePropertyCategory; roomsCount: number; density: CalculatorDensity }
-export interface CalculatorEstimate { estimatedQuantity: number; formulaVersion?: string }
+/** POST /v1/box-calculator/estimate (BoxCalculatorInputDto). */
+export interface CalculatorInput { serviceId: number; propertyType: PackagePropertyCategory; roomsCount: number; density: CalculatorDensity }
+export interface CalculatorEstimate { estimatedQuantity: number; formulaVersion: string }
 
-export type WindowPhase = 'DELIVERY' | 'RETURN' | 'MOVE' | 'ASSESSMENT'
-export interface WindowQuery { serviceId: number; date: string; phase: WindowPhase; areaId?: string }
+/** GET /v1/availability/windows `phase` (AvailabilityPhase enum). */
+export type WindowPhase = 'boxDelivery' | 'moving' | 'boxReturn'
+/** areaId is required by the backend (numeric string, e.g. the area of the address the phase happens at). */
+export interface WindowQuery { serviceId: number; areaId: string; date: string; phase: WindowPhase }
 
 export interface QuoteLineView {
   id: string; lineNo: number

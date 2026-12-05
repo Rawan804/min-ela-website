@@ -8,6 +8,7 @@ export interface PackagePublic {
   rentalSummary: string
   includes: string[]
   paidAddOns: string[]
+  optionalExtraComponentCodes?: string[]
   inspectionPolicy: 'OPTIONAL' | 'REQUIRED'
   description: string
 }

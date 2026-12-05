@@ -18,12 +18,16 @@ function isBookingData(value: unknown): value is BookingData {
   const boxAddresses = value.boxAddresses
   const boxSchedule = value.boxSchedule
   const route = value.route
+  const storage = value.storage
   return typeof value.boxCount === 'number'
     && isRecord(value.calculator)
     && isRecord(boxAddresses) && isRecord(boxAddresses.delivery) && isRecord(boxAddresses.return)
     && isRecord(boxSchedule) && isRecord(boxSchedule.delivery) && isRecord(boxSchedule.return)
     && isRecord(route) && isRecord(route.origin) && isRecord(route.destination)
-    && isRecord(value.moveSlot) && isRecord(value.storage)
+    && isRecord(value.moveSlot) && isRecord(storage)
+    && (storage.requested === null || typeof storage.requested === 'boolean')
+    && (value.packingMode === null || value.packingMode === 'self' || value.packingMode === 'company')
+    && Array.isArray(value.extraComponentCodes) && value.extraComponentCodes.every((code) => typeof code === 'string')
     && (value.sizeMode === null || value.sizeMode === 'known' || value.sizeMode === 'expert')
     && (value.selectedPackage === null || isRecord(value.selectedPackage))
     && isRecord(value.property) && isRecord(value.inspection)
@@ -59,7 +63,19 @@ export function readGuestBooking(service: ServiceId): GuestBookingSnapshot | nul
     throw new Error('تعذر استعادة تفاصيل طلبك. أعد تعبئة البيانات قبل التأكيد.')
   }
 
-  return value.service === service ? value : null
+  if (value.service !== service) return null
+
+  return {
+    ...value,
+    data: {
+      ...value.data,
+      storage: {
+        requested: value.data.storage.requested,
+        startDate: typeof value.data.storage.startDate === 'string' ? value.data.storage.startDate : '',
+        endDate: typeof value.data.storage.endDate === 'string' ? value.data.storage.endDate : '',
+      },
+    },
+  }
 }
 
 export function clearGuestBooking() {

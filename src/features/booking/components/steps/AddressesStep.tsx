@@ -13,7 +13,7 @@ const TITLES = {
 
 /** Two address panels (existing MapPicker underneath). `route` also serves boxes-move/furniture/full. */
 export default function AddressesStep({ service, kind }: Props) {
-  const { boxAddresses, route, moveSlot, sizeMode } = useBookingStore((s) => s.data)
+  const { boxAddresses, route, moveSlot } = useBookingStore((s) => s.data)
   const update = useBookingStore((s) => s.update)
   if (kind === 'boxes') {
     const [t1, t2] = TITLES.boxes
@@ -31,10 +31,10 @@ export default function AddressesStep({ service, kind }: Props) {
         <AddressCard id="route-origin" title={t1} value={route.origin} onChange={(origin) => update({ route: { ...route, origin } })} />
         <AddressCard id="route-destination" title={t2} value={route.destination} onChange={(destination) => update({ route: { ...route, destination } })} />
       </div>
-      {(service === 'boxes-move' || (service === 'furniture' && sizeMode === 'known')) && (
+      {(service === 'boxes-move' || service === 'furniture') && (
         <div className="bk-grid-2">
           <SlotDateField label="موعد النقل المفضل" slot={moveSlot} onChange={(s) => update({ moveSlot: s })} />
-          <SlotTimeField label="وقت النقل" slot={moveSlot} service={service} phase="MOVE" onChange={(s) => update({ moveSlot: s })} />
+          <SlotTimeField label="وقت النقل" slot={moveSlot} service={service} phase="moving" onChange={(s) => update({ moveSlot: s })} />
         </div>
       )}
     </div>

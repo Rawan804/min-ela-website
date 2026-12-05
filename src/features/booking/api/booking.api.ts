@@ -1,60 +1,25 @@
-/** Local demo implementations only. Live booking endpoints are not present in the current backend. */
-import type {
-  AcceptQuoteInput, Address, AddressInput, CalculatorEstimate, CalculatorInput, OrderConfirmation, OrderDetail,
-  OrderRequest, QuoteResponse, QuoteView, Window, WindowQuery,
-} from './booking.api.types'
-import type { ServiceId } from '../types/booking.types'
-import { MOCK_LATENCY_MS, mockEstimate, mockQuote, mockQuoteLines, mockWindows } from './booking.mock'
+/** Real backend calls used by the booking flow (Swagger: CUS-023 availability windows, box calculator). */
+import { axiosClient } from '../../../shared/services/axiosClient'
+import type { CalculatorEstimate, CalculatorInput, Window, WindowQuery } from './booking.api.types'
 
-const wait = () => new Promise<void>((resolve) => setTimeout(resolve, MOCK_LATENCY_MS))
-let sequence = 0
-const nextId = (prefix: string) => `${prefix}-${++sequence}`
+const V1 = '/v1'
 
+/**
+ * GET /v1/availability/windows. Candidate windows only (not a reservation): copy startAt/endAt exactly as returned and
+ * save them through the order PATCH `windows`. Never show windows the backend did not return.
+ */
 export async function getAvailabilityWindows(query: WindowQuery): Promise<Window[]> {
-  await wait()
-  return mockWindows(query.date, query.phase)
+  const response = await axiosClient.get<Window[]>(`${V1}/availability/windows`, {
+    params: { serviceId: query.serviceId, areaId: query.areaId, date: query.date, phase: query.phase },
+  })
+  return response.data
 }
 
+/**
+ * POST /v1/box-calculator/estimate (box rental and box rental + moving only; 422 BOX_CALCULATOR_NOT_APPLICABLE otherwise).
+ * The estimate is a suggestion, not a reservation: the customer's final quantity is saved via PATCH `boxQuantity`.
+ */
 export async function estimateBoxes(input: CalculatorInput): Promise<CalculatorEstimate> {
-  await wait()
-  return { estimatedQuantity: mockEstimate(input.roomsCount, input.density, input.propertyCategory === 'OFFICE'), formulaVersion: 'mock-0' }
+  const response = await axiosClient.post<CalculatorEstimate>(`${V1}/box-calculator/estimate`, input)
+  return response.data
 }
-
-export async function saveAddress(input: AddressInput): Promise<Address> {
-  await wait()
-  return { ...input, id: nextId('address') }
-}
-
-/** `service` is the local flow key; the request itself already carries the real catalog service id. */
-export async function createOrderDraft(request: OrderRequest, service: ServiceId): Promise<OrderDetail> {
-  await wait()
-  const id = nextId('order')
-  mockOrders.set(id, { request, service })
-  return { id, orderNumber: `MOCK-${sequence}`, serviceId: request.serviceId, status: 'DRAFT', version: 1 }
-}
-
-export async function requestAssessment(orderId: string, expectedVersion: number): Promise<OrderDetail> {
-  await wait()
-  const stored = mockOrders.get(orderId)
-  return { id: orderId, orderNumber: `MOCK-${orderId.replace('order-', '')}`, serviceId: stored?.request.serviceId ?? 0, status: 'AWAITING_INSPECTION', version: expectedVersion + 1 }
-}
-
-export async function requestQuote(orderId: string, expectedVersion: number): Promise<QuoteResponse> {
-  await wait()
-  const stored = mockOrders.get(orderId)
-  if (!stored) throw new Error('RESOURCE_NOT_FOUND')
-  const lines = mockQuoteLines(stored.service)
-  return mockQuote(orderId, expectedVersion, lines)
-}
-
-export async function acceptQuote(orderId: string, quote: QuoteView, input: AcceptQuoteInput): Promise<OrderConfirmation> {
-  await wait()
-  return { orderId, orderNumber: `MOCK-${orderId.replace('order-', '')}`, status: 'CONFIRMED', version: input.expectedVersion + 1, acceptedQuoteId: quote.id }
-}
-
-export async function rejectQuote(_orderId: string, quote: QuoteView): Promise<QuoteView> {
-  await wait()
-  return { ...quote, status: 'REJECTED' }
-}
-
-const mockOrders = new Map<string, { request: OrderRequest; service: ServiceId }>()

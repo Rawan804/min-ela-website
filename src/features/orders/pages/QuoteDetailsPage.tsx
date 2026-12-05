@@ -6,7 +6,7 @@ import { toArabicDigits } from '../../booking/utils/bookingSchedule'
 import QuoteBreakdown from '../components/QuoteBreakdown'
 import RejectQuoteDialog from '../components/RejectQuoteDialog'
 import { useOrderDetails } from '../hooks/useOrderDetails'
-import { useOrderQuote, useRejectQuote } from '../hooks/useOrderQuotes'
+import { useAcceptQuote, useOrderQuote, useRejectQuote } from '../hooks/useOrderQuotes'
 import { orderErrorInfo } from '../utils/orderErrors'
 import { formatDateTime } from '../utils/orderLabels'
 import { formatQuoteMoney, isQuoteExpired, quoteStatusLabel } from '../utils/quoteFormat'
@@ -20,6 +20,9 @@ export default function QuoteDetailsPage() {
   // نسخة الطلب الحالية مطلوبة لإرسال الرفض (expectedVersion).
   const orderQuery = useOrderDetails(orderId, signedIn)
   const reject = useRejectQuote()
+  const accept = useAcceptQuote()
+  const [consent, setConsent] = useState(false)
+  const [acceptError, setAcceptError] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [rejectError, setRejectError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -44,6 +47,19 @@ export default function QuoteDetailsPage() {
   const versionMismatch = quote !== undefined && orderVersion !== undefined && quote.baseOrderVersion !== orderVersion
   const versionLoading = orderQuery.isPending || orderQuery.isFetching
   const canReject = rejectAdvertised && !expired && !versionMismatch && orderVersion !== undefined && !versionLoading
+
+  const acceptAdvertised = quote?.allowedActions.includes('ACCEPT') ?? false
+  const canAccept = acceptAdvertised && !expired && !versionMismatch && orderVersion !== undefined && !versionLoading && consent
+
+  const confirmAccept = () => {
+    if (!quote || orderVersion === undefined || !orderId) return
+    setAcceptError(null)
+    // expectedVersion من أحدث GET order، وrequestHash من العرض نفسه كما أرجعه الباك.
+    accept.mutate({ orderId, quoteId: quote.id, expectedVersion: orderVersion, requestHash: quote.requestHash }, {
+      onSuccess: (confirmation) => setNotice(`تم تأكيد طلبك رقم ${confirmation.orderNumber}.`),
+      onError: (error) => setAcceptError(orderErrorInfo(error, 'quote-accept').message),
+    })
+  }
 
   const confirmReject = (reason?: string) => {
     if (!quote || orderVersion === undefined || !orderId) return
@@ -102,7 +118,20 @@ export default function QuoteDetailsPage() {
               {orderQuery.isError && <p role="alert" className="mt-2 text-sm text-coral">تعذّر قراءة نسخة الطلب الحالية. <button type="button" className="underline" onClick={() => void orderQuery.refetch()}>إعادة المحاولة</button></p>}
             </div>
           )}
-          <p className="mt-4 text-xs text-navy/55">العرض لا يعني تأكيد الحجز. تأكيد الحجز غير متاح من هذه الصفحة حالياً.</p>
+          {quote.status === 'ACCEPTED' && <p className="mt-4 text-sm text-navy/65">تم قبول هذا العرض وتأكيد الطلب.</p>}
+          {acceptAdvertised && !expired && (
+            <div className="mt-5">
+              <label className="flex items-start gap-2 text-sm text-navy/75">
+                <input type="checkbox" className="mt-1" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                <span>أوافق على تفاصيل عرض السعر وشروطه، وأرغب بتأكيد الطلب.</span>
+              </label>
+              <button type="button" className="btn-coral mt-3" disabled={!canAccept || accept.isPending} onClick={confirmAccept}>
+                {accept.isPending ? 'جارٍ تأكيد الطلب…' : 'قبول العرض وتأكيد الطلب'}
+              </button>
+              {acceptError && <p role="alert" className="mt-2 text-sm text-coral">{acceptError}</p>}
+            </div>
+          )}
+          <p className="mt-4 text-xs text-navy/55">العرض لا يعني تأكيد الحجز قبل قبوله بنجاح من الخادم.</p>
         </section>
       )}
 

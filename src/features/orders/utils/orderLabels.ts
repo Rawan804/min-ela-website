@@ -25,6 +25,27 @@ export function formatDateTime(value: string): string {
 
 export interface TimelineEntry { key: string; title: string; detail?: string; occurredAt: string }
 
+function chronologicalEvents(events: CustomerTimelineEvent[]) {
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort((a, b) => {
+      const aTime = Date.parse(a.event.occurredAt)
+      const bTime = Date.parse(b.event.occurredAt)
+      if (!Number.isFinite(aTime)) return Number.isFinite(bTime) ? 1 : a.index - b.index
+      if (!Number.isFinite(bTime)) return -1
+      return aTime - bTime || a.index - b.index
+    })
+}
+
+/** Latest status transition returned by the backend, independent of response array order. */
+export function latestTimelineStatusEvent(events: CustomerTimelineEvent[]): CustomerTimelineEvent | undefined {
+  const ordered = chronologicalEvents(events)
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    if (ordered[index].event.status) return ordered[index].event
+  }
+  return undefined
+}
+
 /**
  * يحوّل حدث الباك إلى نص للعرض.
  * `status` و`fromStatus` اختياريان حسب نوع الحدث، فلا نفترض وجودهما.
@@ -47,8 +68,6 @@ export function describeTimelineEvent(event: CustomerTimelineEvent): { title: st
 
 /** ترتيب زمني تصاعدي (الأقدم أولاً). الباك يرسلها مرتبة، لكننا لا نعتمد على ذلك ونحافظ على ترتيب الوصول عند التساوي. */
 export function timelineEntries(events: CustomerTimelineEvent[]): TimelineEntry[] {
-  return events
-    .map((event, index) => ({ event, index }))
-    .sort((a, b) => new Date(a.event.occurredAt).getTime() - new Date(b.event.occurredAt).getTime() || a.index - b.index)
+  return chronologicalEvents(events)
     .map(({ event, index }) => ({ key: `${event.eventType}-${event.occurredAt}-${index}`, occurredAt: event.occurredAt, ...describeTimelineEvent(event) }))
 }

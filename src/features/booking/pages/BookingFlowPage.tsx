@@ -17,6 +17,14 @@ import { useBookingFlow } from '../hooks/useBookingFlow'
 import type { ServiceId } from '../types/booking.types'
 import { useServices, useService, usePackage } from '../../catalog/hooks/useCatalog'
 import { usePackages } from '../../packages/hooks/usePackages'
+import {
+  getPackageExtraComponents,
+  isBoxRentalServiceCode,
+  isTemporaryStorageComponent,
+  type PackageCardData,
+  type PackagePublicDto,
+  type ServiceComponentPublic,
+} from '../../catalog/api/catalogApi'
 import { useOrderDraftSession } from '../../orders/hooks/useOrderDraftSession'
 import { missingFieldLabels } from '../../orders/utils/draftFieldLabels'
 
@@ -50,6 +58,26 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
 
   useEffect(() => { setService(service) }, [service, setService])
 
+  useEffect(() => {
+    const selected = data.selectedPackage
+    const packageData = packageDetail.data
+    const serviceComponents = serviceDetail.data?.supportedComponents
+    if (service !== 'full' || !selected || !packageData || !serviceComponents || Number(selected.id) !== packageData.id) return
+
+    const allowedExtraComponentCodes = getPackageExtraComponents(serviceComponents, packageData).map((component) => component.code)
+    const allowedCodes = new Set(allowedExtraComponentCodes.map((code) => code.trim().toUpperCase()))
+    const extraComponentCodes = data.extraComponentCodes.filter((code) => allowedCodes.has(code.trim().toUpperCase()))
+    const sameAllowed = selected.allowedExtraComponentCodes?.length === allowedExtraComponentCodes.length
+      && selected.allowedExtraComponentCodes.every((code, index) => code === allowedExtraComponentCodes[index])
+    const sameSelected = extraComponentCodes.length === data.extraComponentCodes.length
+    if (sameAllowed && sameSelected) return
+
+    update({
+      selectedPackage: { ...selected, allowedExtraComponentCodes },
+      extraComponentCodes,
+    })
+  }, [data.extraComponentCodes, data.selectedPackage, packageDetail.data, service, serviceDetail.data?.supportedComponents, update])
+
   // When a new step appears, bring it into view only if it landed below the fold.
   useEffect(() => {
     if (visible.length > shown.current) {
@@ -81,9 +109,24 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
     }
   }
 
-  const selectPackage = async (pkg: { id: string; name: string; inspectionPolicy: 'OPTIONAL' | 'REQUIRED' }) => {
+  const selectPackage = async (pkg: PackageCardData) => {
     setMobileStarted(true)
-    update({ selectedPackage: { id: pkg.id, name: pkg.name, inspectionRequired: pkg.inspectionPolicy === 'REQUIRED' } })
+    const supportedCodes = new Set(pkg.optionalExtraComponentCodes ?? [])
+    const allowedExtraComponentCodes = serviceDetail.data?.supportedComponents
+      .filter((component) => supportedCodes.has(component.code.trim().toUpperCase()))
+      .map((component) => component.code) ?? []
+    const allowedCodes = new Set(allowedExtraComponentCodes.map((code) => code.trim().toUpperCase()))
+    const extraComponentCodes = useBookingStore.getState().data.extraComponentCodes
+      .filter((code) => allowedCodes.has(code.trim().toUpperCase()))
+    update({
+      selectedPackage: {
+        id: pkg.id,
+        name: pkg.name,
+        inspectionRequired: pkg.inspectionPolicy === 'REQUIRED',
+        allowedExtraComponentCodes,
+      },
+      extraComponentCodes,
+    })
     if (!auth.isAuthenticated || draftSession.state === 'unauthenticated') {
       confirmStep(service, 'package')
       return
@@ -173,6 +216,7 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
               <div className="rounded-xl bg-cream px-4 py-2"><dt>المعاينة</dt><dd className="font-bold">{packageDetail.data.inspectionRequired ? 'مطلوبة' : 'غير مطلوبة'}</dd></div>
             </dl>
           </section>}
+          {packageDetail.data && <PackageAddOns components={serviceData.supportedComponents} packageData={packageDetail.data} />}
         </div>
       )}
 
@@ -184,11 +228,18 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
                 continueLabel={step.continueLabel?.(data)}
                 isSaving={draftSession.isSaving}
                 onContinue={step === last && !step.noContinue ? () => continueAndSave(step) : undefined}>
-                <StepBody id={step.id} service={service} draft={draftSession} />
+                <StepBody id={step.id} service={service} draft={draftSession}
+                  packingAvailable={serviceData.supportedComponents.some((component) => component.code === 'PACKING')} />
               </BookingStepSection>
             ))}
           </div>
-          <PriceAside service={service} serviceLabel={serviceData.nameAr} supportedComponents={serviceData.supportedComponents.map((component) => component.nameAr)} />
+          <PriceAside
+            service={service}
+            serviceLabel={serviceData.nameAr}
+            supportedComponents={serviceData.supportedComponents
+              .filter((component) => !isTemporaryStorageComponent(component.code) && !isBoxRentalServiceCode(component.code))
+              .map((component) => component.nameAr)}
+          />
         </div>
       )}
       <MobileServiceNavigation />
@@ -285,5 +336,33 @@ function MobileServiceNavigation() {
       <Link to="/orders">طلباتي</Link>
       <Link to="/book" aria-current="page">الخدمات</Link>
     </nav>
+  )
+}
+
+function PackageAddOns({ components, packageData }: { components: ServiceComponentPublic[]; packageData: PackagePublicDto }) {
+  const selected = useBookingStore((state) => state.data.extraComponentCodes)
+  const update = useBookingStore((state) => state.update)
+  const options = getPackageExtraComponents(components, packageData)
+
+  if (options.length === 0) return null
+  return (
+    <section className="card mt-4">
+      <h2 className="text-lg font-extrabold">خدمات إضافية للباقة</h2>
+      <p className="mt-1 text-sm text-navy/65">اختر ما تحتاجه؛ سيظهر السعر النهائي ضمن عرض السعر من الخادم.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {options.map((component) => {
+          const code = component.code.trim().toUpperCase()
+          const checked = selected.some((item) => item.trim().toUpperCase() === code)
+          return (
+            <label key={component.code} className="flex items-start gap-3 rounded-xl bg-cream p-4">
+              <input type="checkbox" className="mt-1 accent-coral" checked={checked}
+                onChange={() => update({ extraComponentCodes: checked ? selected.filter((item) => item.trim().toUpperCase() !== code) : [...selected, component.code] })} />
+              <span><span className="block font-bold">{component.nameAr}</span>
+                {component.description && <span className="mt-1 block text-sm text-navy/65">{component.description}</span>}</span>
+            </label>
+          )
+        })}
+      </div>
+    </section>
   )
 }

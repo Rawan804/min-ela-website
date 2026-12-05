@@ -8,8 +8,8 @@ export type PricingUnit =
   | 'FIXED' | 'PER_UNIT' | 'PER_DAY' | 'PER_PERIOD' | 'PER_UNIT_DAY'
   | 'PER_KM' | 'PER_TRIP' | 'PER_HOUR' | 'PER_SQUARE_METER'
 
-/** الإجراءات التي ينشرها الباك فقط. حالياً REJECT وحدها؛ القبول غير منفّذ ولا يظهر. */
-export type QuoteAllowedAction = 'REJECT'
+/** الإجراءات المتاحة للزبون حسب allowedActions التي يعيدها الخادم. */
+export type QuoteAllowedAction = 'ACCEPT' | 'REJECT'
 
 export interface QuoteLine {
   id: string
@@ -40,7 +40,7 @@ export interface Quote {
   depositTotal: string
   grandTotal: string
   lines: QuoteLine[]
-  /** null حالياً: إسقاط القبول/الاتفاقية غير منفّذ في الباك. */
+  /** null when the quote is not yet accepted. */
   agreementSummary: Record<string, unknown> | null
   allowedActions: QuoteAllowedAction[]
 }
@@ -56,3 +56,16 @@ export interface QuotesQuery { page?: number; limit?: number }
 
 /** ما تحتاجه الواجهة من الطلب بعد إصدار عرض سعر ناجح. */
 export interface QuotedOrderRef { id: string; orderNumber: string; version: number; status: OrderStatus }
+
+/** POST /v1/orders/{orderId}/quotes/{quoteId}/accept (QuoteAcceptDto). requestHash يأتي من العرض نفسه ولا يُولَّد في الواجهة. */
+export interface QuoteAcceptInput { expectedVersion: number; requestHash: string; consent: true }
+
+/** OrderConfirmationDto */
+export interface OrderConfirmation {
+  orderId: string
+  orderNumber: string
+  status: 'CONFIRMED'
+  version: number
+  acceptedQuoteId: string
+  agreementSummary: Record<string, unknown>
+}

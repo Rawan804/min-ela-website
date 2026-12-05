@@ -1,5 +1,6 @@
 import { useBookingStore } from '../../../../app/store/useBookingStore'
 import type { SizeMode } from '../../types/booking.types'
+import InspectionStep from './InspectionStep'
 
 const MODES: Array<{ id: SizeMode; label: string }> = [
   { id: 'known', label: 'أعرف حجم نقلتي' },
@@ -20,7 +21,10 @@ export default function SizeModeStep() {
         <p className="bk-hint">تابع إلى الخطوة التالية لإدخال عناوين النقل وموعده.</p>
       )}
       {sizeMode === 'expert' && (
-        <p className="bk-hint">سيتم تسجيل طلبك ليتابع معك موظفنا تقدير حجم الأثاث.</p>
+        <>
+          <p className="bk-hint">سيزورك موظفنا لتقدير حجم الأثاث.</p>
+          <InspectionStep />
+        </>
       )}
     </div>
   )

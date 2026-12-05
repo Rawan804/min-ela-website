@@ -1,5 +1,5 @@
 import type { AddressDraft, BookingData, ServiceId, StepId } from '../types/booking.types'
-import { getReturnAfterDeliveryError, getSlotError } from '../utils/bookingSchedule'
+import { getLocalDateValue, getReturnAfterDeliveryError, getSlotError } from '../utils/bookingSchedule'
 import { validateAddressFormValues } from '../../addresses/utils/addressForm'
 
 export interface StepDef {
@@ -44,11 +44,34 @@ const boxSchedule: StepDef = {
   id: 'schedule', title: 'اختر المواعيد المناسبة',
   validate: (d) => compact([getSlotError(d.boxSchedule.delivery, 'موعد الاستلام', true), getSlotError(d.boxSchedule.return, 'موعد الإرجاع', true), getReturnAfterDeliveryError(d.boxSchedule.delivery, d.boxSchedule.return)]),
 }
+const boxMovingSchedule: StepDef = {
+  id: 'schedule', title: 'اختر مواعيد الصناديق والنقل',
+  validate: (d) => {
+    const delivery = d.boxSchedule.delivery.window
+    const moving = d.moveSlot.window
+    const boxReturn = d.boxSchedule.return.window
+    return compact([
+      getSlotError(d.boxSchedule.delivery, 'موعد توصيل الصناديق', true),
+      getSlotError(d.moveSlot, 'موعد النقل', true),
+      getSlotError(d.boxSchedule.return, 'موعد إرجاع الصناديق', true),
+      getReturnAfterDeliveryError(d.boxSchedule.delivery, d.boxSchedule.return),
+      delivery && moving && Date.parse(moving.startAt) < Date.parse(delivery.endAt) ? 'يجب أن يكون موعد النقل بعد توصيل الصناديق.' : null,
+      moving && boxReturn && Date.parse(boxReturn.startAt) < Date.parse(moving.endAt) ? 'يجب أن يكون إرجاع الصناديق بعد موعد النقل.' : null,
+    ])
+  },
+}
+const packing: StepDef = {
+  id: 'packing', title: 'من يتولى تعبئة الصناديق؟',
+  subtitle: 'اختر التعبئة الذاتية أو أضف خدمة التعبئة من فريقنا.',
+  validate: (d) => d.packingMode ? [] : ['اختر طريقة تعبئة الصناديق.'],
+}
 const storage = (subtitle: string): StepDef => ({
   id: 'storage', title: 'تحتاج تخزينًا مؤقتًا؟', subtitle,
   validate: (d) => {
     if (d.storage.requested === null) return ['اختر إن كنت تحتاج تخزينًا مؤقتًا.']
-    if (d.storage.requested && !(Number.isInteger(d.storage.days) && d.storage.days > 0)) return ['أدخل مدة التخزين بالأيام.']
+    if (d.storage.requested && (!d.storage.startDate || !d.storage.endDate)) return ['حدد تاريخ بداية التخزين وتاريخ انتهائه.']
+    if (d.storage.requested && d.storage.startDate < getLocalDateValue()) return ['اختر تاريخ بداية تخزين اليوم أو بعده.']
+    if (d.storage.requested && d.storage.endDate <= d.storage.startDate) return ['يجب أن يكون تاريخ انتهاء التخزين بعد تاريخ بدايته.']
     return []
   },
   continueLabel: (d) => (d.storage.requested ? 'اطلب عرضًا مبدئيًا للتخزين' : 'متابعة'),
@@ -62,7 +85,7 @@ const furnitureRoute: StepDef = {
   validate: (d) => [
     ...addressErrors(d.route.origin, 'عنوان الانطلاق'),
     ...addressErrors(d.route.destination, 'عنوان الوجهة'),
-    ...(d.sizeMode === 'known' ? compact([getSlotError(d.moveSlot, 'موعد النقل', true)]) : []),
+    ...compact([getSlotError(d.moveSlot, 'موعد النقل', true)]),
   ],
 }
 const review: StepDef = { id: 'review', title: 'مراجعة الطلب', subtitle: 'راجع التفاصيل، ثم أكّد الطلب ليظهر السعر.', validate: () => [], noContinue: true }
@@ -79,25 +102,14 @@ const property: StepDef = {
   id: 'property', title: 'تفاصيل عقارك الفعلية',
   validate: (d) => compact([
     !(Number.isInteger(d.property.roomsCount) && d.property.roomsCount > 0) ? 'أدخل عدد الغرف.' : null,
-    !(d.property.areaM2 > 0) ? 'أدخل المساحة التقريبية.' : null,
-    getSlotError(d.moveSlot, 'موعد النقل المفضل', true),
   ]),
 }
-const inspection: StepDef = {
-  id: 'inspection', title: 'هل ترغب بمعاينة قبل النقل؟',
-  validate: (d) => {
-    const required = d.selectedPackage?.inspectionRequired ?? false
-    if (!required && d.inspection.requested === null) return ['اختر إن كنت ترغب بمعاينة قبل النقل.']
-    return d.inspection.requested || required ? compact([getSlotError(d.inspection.slot, 'موعد المعاينة', false)]) : []
-  },
-}
-
 /** Order of reveal per service. Each step appears only after the previous one is confirmed and valid. */
 export const FLOWS: Record<ServiceId, StepDef[]> = {
   boxes: [quantity, boxAddresses, boxSchedule, storage('نحفظ صناديقك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
-  'boxes-move': [quantity, route(true), storage('نحفظ صناديقك وأغراضك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
+  'boxes-move': [quantity, packing, route(false), boxMovingSchedule, storage('نحفظ صناديقك وأغراضك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
   furniture: [sizeMode, furnitureRoute, storage('نحفظ أثاثك في مساحة آمنة حتى يحين موعد الوصول إلى مكانك الجديد.'), review],
-  full: [pkg, property, route(false), inspection, review],
+  full: [pkg, property, route(false), boxMovingSchedule, storage('نحفظ أثاثك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
 }
 
 export const stepKey = (service: ServiceId, id: StepId) => `${service}:${id}`

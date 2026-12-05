@@ -1,5 +1,6 @@
 import { axiosClient } from '../../../shared/services/axiosClient'
 import type {
+  AssessmentRequestInput,
   CustomerTimelineEvent,
   DraftDetails,
   OrderDetailsResult,
@@ -11,7 +12,7 @@ import type {
   UpdateDraftResponse,
 } from '../types/order.types'
 import { isDraftDetails } from '../types/order.types'
-import type { Quote, QuoteRejectInput, QuotesQuery } from '../types/quote.types'
+import type { OrderConfirmation, Quote, QuoteAcceptInput, QuoteRejectInput, QuotesQuery } from '../types/quote.types'
 
 const V1 = '/v1'
 
@@ -131,5 +132,24 @@ export async function restartDraft(
     { expectedVersion },
     { headers: idem(idempotencyKey) },
   )
+  return response.data
+}
+
+/**
+ * POST /v1/orders/{orderId}/quotes/{quoteId}/accept: يتطلب consent=true وexpectedVersion الحالية وrequestHash من العرض نفسه،
+ * مع Idempotency-Key جديد لكل عملية قبول (يُعاد نفس المفتاح فقط عند إعادة محاولة نفس العملية).
+ */
+export async function acceptOrderQuote(orderId: string, quoteId: string, input: QuoteAcceptInput, idempotencyKey?: string): Promise<OrderConfirmation> {
+  const response = await axiosClient.post<OrderConfirmation>(
+    `${V1}/orders/${encodeURIComponent(orderId)}/quotes/${encodeURIComponent(quoteId)}/accept`,
+    input,
+    { headers: idem(idempotencyKey) },
+  )
+  return response.data
+}
+
+/** POST /v1/orders/{orderId}/assessment-request (نقل الأثاث فقط): يرجع OrderDetailsResponseDto بحالة AWAITING_INSPECTION. */
+export async function requestOrderAssessment(orderId: string, input: AssessmentRequestInput): Promise<OrderDetailsResult> {
+  const response = await axiosClient.post<OrderDetailsResult>(`${V1}/orders/${encodeURIComponent(orderId)}/assessment-request`, input)
   return response.data
 }

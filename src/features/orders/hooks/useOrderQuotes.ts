@@ -2,9 +2,9 @@ import { useRef } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  fetchOrderDetails, fetchOrderQuote, fetchOrderQuotes, newIdempotencyKey, rejectOrderQuote, requestOrderQuote,
+  acceptOrderQuote, fetchOrderDetails, fetchOrderQuote, fetchOrderQuotes, newIdempotencyKey, rejectOrderQuote, requestOrderAssessment, requestOrderQuote,
 } from '../api/ordersApi'
-import type { OrderDetailsResult } from '../types/order.types'
+import type { AssessmentRequestInput, OrderDetailsResult } from '../types/order.types'
 import type { Quote, QuotesQuery } from '../types/quote.types'
 import { retryUnlessClientError } from './useOrderDetails'
 import { orderKeys } from './useOrders'
@@ -102,6 +102,57 @@ export function useRejectQuote() {
         void client.invalidateQueries({ queryKey: orderKeys.quotes(orderId) })
         void client.invalidateQueries({ queryKey: orderKeys.details(orderId) })
       }
+    },
+  })
+}
+
+/**
+ * POST /v1/orders/{orderId}/quotes/{quoteId}/accept.
+ * - consent=true صريح، وexpectedVersion الحالية، وrequestHash من العرض نفسه (لا يُولَّد في الواجهة).
+ * - Idempotency-Key جديد لكل عملية قبول؛ نفس المفتاح فقط عند إعادة محاولة نفس العملية بعد نتيجة غير معروفة.
+ * - لا نعتبر الطلب مؤكداً إلا بعد نجاح الاستجابة (OrderConfirmationDto).
+ */
+export function useAcceptQuote() {
+  const client = useQueryClient()
+  const pendingKey = useRef<{ orderId: string; quoteId: string; expectedVersion: number; key: string } | null>(null)
+
+  return useMutation({
+    mutationFn: ({ orderId, quoteId, expectedVersion, requestHash }: { orderId: string; quoteId: string; expectedVersion: number; requestHash: string }) => {
+      const current = pendingKey.current
+      const key = current && current.orderId === orderId && current.quoteId === quoteId && current.expectedVersion === expectedVersion ? current.key : newIdempotencyKey()
+      pendingKey.current = { orderId, quoteId, expectedVersion, key }
+      return acceptOrderQuote(orderId, quoteId, { expectedVersion, requestHash, consent: true }, key)
+    },
+    onSuccess: (_confirmation, { orderId }) => {
+      pendingKey.current = null
+      void client.invalidateQueries({ queryKey: orderKeys.details(orderId) })
+      void client.invalidateQueries({ queryKey: orderKeys.quotes(orderId) })
+      void client.invalidateQueries({ queryKey: orderKeys.timeline(orderId) })
+      void client.invalidateQueries({ queryKey: ['orders', 'list'] })
+    },
+    onError: (error, { orderId }) => {
+      if (!isOutcomeUnknown(error)) pendingKey.current = null
+      // 404/409: النسخة أو العرض تغيّر؛ نعيد القراءة ولا نكرر الطلب بنسخة قديمة.
+      if (axios.isAxiosError(error) && (error.response?.status === 409 || error.response?.status === 404)) {
+        void client.invalidateQueries({ queryKey: orderKeys.quotes(orderId) })
+        void client.invalidateQueries({ queryKey: orderKeys.details(orderId) })
+      }
+    },
+  })
+}
+
+/** POST /v1/orders/{orderId}/assessment-request (CUS-024): بعد حفظ المسودة بـ inspectionRequested=true. لا يصدر عرضاً. */
+export function useRequestAssessment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, ...input }: { orderId: string } & AssessmentRequestInput) => requestOrderAssessment(orderId, input),
+    onSuccess: (order, { orderId }) => {
+      client.setQueryData(orderKeys.details(orderId), order)
+      void client.invalidateQueries({ queryKey: orderKeys.timeline(orderId) })
+      void client.invalidateQueries({ queryKey: ['orders', 'list'] })
+    },
+    onError: (error, { orderId }) => {
+      if (axios.isAxiosError(error) && error.response?.status === 409) void client.invalidateQueries({ queryKey: orderKeys.details(orderId) })
     },
   })
 }

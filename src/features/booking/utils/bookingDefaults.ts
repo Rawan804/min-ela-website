@@ -19,9 +19,11 @@ export const createInitialData = (): BookingData => ({
   boxSchedule: { delivery: EMPTY_SLOT, return: EMPTY_SLOT },
   route: { origin: emptyAddress(), destination: emptyAddress() },
   moveSlot: EMPTY_SLOT,
-  storage: { requested: null, days: 7 },
+  storage: { requested: null, startDate: '', endDate: '' },
+  packingMode: null,
+  extraComponentCodes: [],
   sizeMode: null,
   selectedPackage: null,
   property: { roomsCount: 0, areaM2: 0, notes: '' },
-  inspection: { requested: null, slot: EMPTY_SLOT },
+  inspection: { requested: null },
 })

@@ -142,7 +142,32 @@ function PhoneChange() {
       <h2 className="acc-card__title">تغيير رقم الهاتف</h2>
       <p className="acc-card__sub">يتطلب الخادم تأكيد الهاتف الحالي والجديد قبل حفظ التغيير.</p>
       <div className="mt-4 max-w-xl">
-        <AuthField label="رقم الهاتف الجديد" type="tel" inputMode="tel" prefix="+963" ltr value={phone} disabled={stage !== 'idle'} onChange={(event) => setPhone(event.target.value)} />
+        <div className="max-w-md">
+          <label htmlFor="new-customer-phone" className="mb-2 block text-sm font-semibold text-slate-800">
+            رقم الهاتف الجديد
+            <span className="mr-1 text-[#E94F37]" aria-hidden="true">*</span>
+          </label>
+          <div className={`flex min-h-14 items-center overflow-hidden rounded-xl border-2 bg-white transition-all ${stage !== 'idle' ? 'border-slate-200 bg-slate-50' : 'border-slate-300 hover:border-slate-400 focus-within:border-[#E94F37] focus-within:ring-4 focus-within:ring-[#E94F37]/10'}`}>
+            <span className="flex h-14 shrink-0 items-center border-l border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-600" dir="ltr">+963</span>
+            <input
+              id="new-customer-phone"
+              name="newCustomerPhone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              dir="ltr"
+              value={phone}
+              disabled={stage !== 'idle'}
+              placeholder="9xxxxxxxx"
+              aria-describedby="new-customer-phone-hint"
+              onChange={(event) => setPhone(event.target.value.replace(/[^0-9]/g, '').slice(0, 9))}
+              className="h-14 min-w-0 flex-1 border-0 bg-transparent px-4 text-left text-base text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:text-slate-500"
+            />
+          </div>
+          <p id="new-customer-phone-hint" className="mt-2 text-xs leading-5 text-slate-500">
+            أدخل رقمك بدون الصفر الأول بعد مفتاح سوريا، مثال: 9xxxxxxxx.
+          </p>
+        </div>
         {stage === 'idle' && <button type="button" className="btn-coral mt-3" disabled={busy} onClick={() => void sendCurrentCode()}>{busy ? 'جارٍ إرسال الرمز…' : 'ابدأ التحقق'}</button>}
         {(stage === 'current' || stage === 'new') && <>
           <AuthField className="mt-3" label={stage === 'current' ? 'رمز الهاتف الحالي' : 'رمز الهاتف الجديد'} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} ltr value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
@@ -209,7 +234,7 @@ function EmailContactSync() {
 
   return (
     <section className="acc-card acc-setting-card">
-      <h2 className="acc-card__title">مزامنة البريد من Auth0</h2>
+      <h2 className="acc-card__title">مزامنة البريد </h2>
       <p className="acc-card__sub">تُحدّث بيانات الاتصال الموثقة وفق أهلية الحساب وسياسة الخادم.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn-light" disabled={busy} onClick={() => void sync()}>مزامنة البريد</button>

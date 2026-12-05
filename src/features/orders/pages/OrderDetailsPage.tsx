@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageSkeleton } from '../../../shared/components/LoadingSkeletons'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -9,9 +10,10 @@ import OrderTimeline from '../components/OrderTimeline'
 import QuoteCard from '../components/QuoteCard'
 import { useOrderDetails, useOrderTimeline } from '../hooks/useOrderDetails'
 import { useOrderQuotes } from '../hooks/useOrderQuotes'
+import { orderKeys } from '../hooks/useOrders'
 import { isDraftDetails } from '../types/order.types'
 import { orderErrorInfo } from '../utils/orderErrors'
-import { formatDateTime, ORDER_STATUS_LABELS } from '../utils/orderLabels'
+import { formatDateTime, latestTimelineStatusEvent, ORDER_STATUS_LABELS } from '../utils/orderLabels'
 
 const QUOTES_PAGE_SIZE = 20
 
@@ -30,8 +32,24 @@ export default function OrderDetailsPage() {
   // الـ Timeline والعروض لا معنى لهما قبل معرفة أن الطلب موجود وليس مسودة.
   const afterDraft = Boolean(order) && !isDraft
   const timeline = useOrderTimeline(orderId, signedIn && afterDraft)
+  const latestTimelineStatus = latestTimelineStatusEvent(timeline.data ?? [])?.status
   const quotesQuery = { page: quotesPage, limit: QUOTES_PAGE_SIZE }
   const quotes = useOrderQuotes(orderId, quotesQuery, signedIn && afterDraft)
+  const queryClient = useQueryClient()
+  const currentStatus = order?.status
+  const displayedStatus = latestTimelineStatus ?? currentStatus
+  // عند تغيّر الحالة من الباك (مثل AWAITING_INSPECTION → AWAITING_APPROVAL) نعيد قراءة العروض والتايم لاين.
+  useEffect(() => {
+    if (!orderId || !currentStatus || currentStatus === 'DRAFT') return
+    void queryClient.invalidateQueries({ queryKey: orderKeys.quotes(orderId) })
+    void queryClient.invalidateQueries({ queryKey: orderKeys.timeline(orderId) })
+  }, [orderId, currentStatus, queryClient])
+  // إذا سبق سجل الحالة تفاصيل الطلب، أعد قراءة التفاصيل؛ اعرض انتقال السجل الحقيقي إلى أن تتطابق الاستجابة.
+  useEffect(() => {
+    if (!orderId || !currentStatus || !latestTimelineStatus || latestTimelineStatus === currentStatus) return
+    void queryClient.invalidateQueries({ queryKey: orderKeys.details(orderId) })
+    void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] })
+  }, [orderId, currentStatus, latestTimelineStatus, queryClient])
 
   if (!auth.isReady) return <div className="page-shell"><PageSkeleton label="جارٍ التحقق من الحساب" /></div>
 
@@ -81,7 +99,7 @@ export default function OrderDetailsPage() {
                 <h2 className="mt-1 text-xl font-extrabold">{order.orderNumber}</h2>
                 <p className="mt-2 text-base font-bold text-coral">{serviceName}</p>
               </div>
-              <span className="rounded-full bg-teal/25 px-4 py-1.5 text-sm font-bold text-navy">{ORDER_STATUS_LABELS[order.status] ?? order.status}</span>
+              <span className="rounded-full bg-teal/25 px-4 py-1.5 text-sm font-bold text-navy">{displayedStatus ? ORDER_STATUS_LABELS[displayedStatus] ?? displayedStatus : order.status}</span>
             </div>
             <dl className="mt-4 grid gap-3 rounded-2xl bg-cream/70 p-4 text-sm sm:grid-cols-3">
               <div><dt className="text-navy/55">أُنشئ في</dt><dd className="mt-1 font-bold">{formatDateTime(order.createdAt)}</dd></div>
@@ -118,6 +136,16 @@ export default function OrderDetailsPage() {
                   )}
                 </dl>
               </section>
+
+              {order.requestDetails.boxQuantity !== null && order.requestDetails.boxQuantity > 0 && (
+                <section className="card mt-5 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-extrabold">صناديقي</h2>
+                    <p className="mt-1 text-sm text-navy/65">إدارة محتويات محلية لا تتصل ببيانات هذا الطلب.</p>
+                  </div>
+                  <Link to="/boxes" className="btn-light">فتح صناديقي</Link>
+                </section>
+              )}
 
               <section className="card mt-5" aria-labelledby="order-timeline-title">
                 <h2 id="order-timeline-title" className="text-lg font-extrabold">متابعة الطلب</h2>

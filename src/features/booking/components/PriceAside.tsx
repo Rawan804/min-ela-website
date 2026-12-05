@@ -43,6 +43,7 @@ export default function PriceAside({ service, serviceLabel, supportedComponents 
           <p role="status" className="bk-price__empty">
             {quote.status === 'loading' && 'جارٍ طلب العرض من الخادم…'}
             {quote.status === 'unsupported' && quote.message}
+            {quote.status === 'assessment' && 'تم تسجيل طلب المعاينة. يظهر السعر هنا بعد اعتماد المعاينة.'}
             {(quote.status === 'idle' || quote.status === 'error') && 'يظهر السعر هنا بعد إكمال البيانات وطلب عرض السعر.'}
           </p>
         )}

@@ -3,6 +3,7 @@ import { createInitialData } from '../../booking/utils/bookingDefaults'
 import { EMPTY_SLOT } from '../../booking/utils/bookingSchedule'
 import type { BookingData, ServiceId } from '../../booking/types/booking.types'
 import type { DraftAddressSelection, DraftDetails, OrderWindow } from '../types/order.types'
+import { isBoxRentalServiceCode } from '../../catalog/api/catalogApi'
 
 function slotFromWindow(window: OrderWindow | null | undefined) {
   return window
@@ -51,8 +52,11 @@ export function bookingDataFromDraft(draft: DraftDetails): BookingData {
   data.moveSlot = slotFromWindow(draft.windows.moving)
   data.storage = {
     requested: draft.temporaryStorage.requested,
-    days: draft.temporaryStorage.storageDays ?? 7,
+    startDate: draft.temporaryStorage.storageStartDate ?? '',
+    endDate: draft.temporaryStorage.storageEndDate ?? '',
   }
+  data.extraComponentCodes = draft.extraComponentCodes.filter((code) => !isBoxRentalServiceCode(code))
+  data.packingMode = draft.extraComponentCodes.includes('PACKING') ? 'company' : null
   data.sizeMode = draft.inspectionRequested ? 'expert' : 'known'
   data.selectedPackage = draft.packageId === null
     ? null
@@ -62,7 +66,7 @@ export function bookingDataFromDraft(draft: DraftDetails): BookingData {
     areaM2: draft.propertyDetails?.areaM2 ?? 0,
     notes: draft.customerNotes ?? '',
   }
-  data.inspection = { requested: draft.inspectionRequested, slot: EMPTY_SLOT }
+  data.inspection = { requested: draft.inspectionRequested }
   return data
 }
 

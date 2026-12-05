@@ -11,10 +11,9 @@ const OFFSET = '+03:00'
 type MockServiceKey = 'boxes' | 'boxes-move' | 'furniture' | 'full'
 
 const WINDOW_HOURS: Record<WindowPhase, Array<[string, string]>> = {
-  DELIVERY: [['09:00', '11:00'], ['11:00', '13:00'], ['16:00', '18:00']],
-  RETURN: [['09:00', '11:00'], ['11:00', '13:00'], ['16:00', '18:00']],
-  MOVE: [['08:00', '10:00'], ['10:00', '12:00'], ['14:00', '16:00']],
-  ASSESSMENT: [['10:00', '12:00'], ['12:00', '14:00'], ['16:00', '18:00']],
+  boxDelivery: [['09:00', '11:00'], ['11:00', '13:00'], ['16:00', '18:00']],
+  boxReturn: [['09:00', '11:00'], ['11:00', '13:00'], ['16:00', '18:00']],
+  moving: [['08:00', '10:00'], ['10:00', '12:00'], ['14:00', '16:00']],
 }
 
 export function mockWindows(date: string, phase: WindowPhase): Window[] {

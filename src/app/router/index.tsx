@@ -14,6 +14,7 @@ export const router = createBrowserRouter([
   { element: <MainLayout />, children: [
     { path: '/', element: <HomePage /> }, { path: '/about', element: <AboutPage /> }, { path: '/book', element: <BookingPage /> }, { path: '/book/:serviceId', element: <BookingFlowPage /> },
     { path: '/details', element: <Navigate to="/book" replace /> }, { path: '/quote', element: <Navigate to="/book" replace /> },
-    { path: '/account', element: <AccountPage /> }, { path: '/orders', element: <OrdersPage /> }, { path: '/orders/box/24', element: <BoxContentsPage /> },
+    { path: '/account', element: <AccountPage /> }, { path: '/orders', element: <OrdersPage /> }, { path: '/boxes', element: <BoxContentsPage /> },
+    { path: '/orders/box/24', element: <Navigate to="/boxes" replace /> },
     { path: '/orders/:orderId', element: <OrderDetailsPage /> }, { path: '/orders/:orderId/quotes/:quoteId', element: <QuoteDetailsPage /> },
     { path: '/contact', element: <ContactPage /> }] }])

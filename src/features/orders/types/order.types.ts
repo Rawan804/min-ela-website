@@ -159,6 +159,11 @@ export interface DraftStorageUpdate {
   storageEndDate?: string | null
 }
 
+export interface BoxCalculatorDraftInput { propertyType: 'HOME' | 'OFFICE'; roomsCount: number; density: 'low' | 'medium' | 'high' }
+
+/** POST /v1/orders/{orderId}/assessment-request (AssessmentRequestDto). preferredWindow اختياري. */
+export interface AssessmentRequestInput { expectedVersion: number; preferredWindow?: { startAt: string; endAt: string } }
+
 export interface UpdateDraftInput {
   expectedVersion: number
   packageId?: number | null
@@ -168,6 +173,8 @@ export interface UpdateDraftInput {
   contacts?: DraftContacts
   propertyDetails?: DraftPropertyDetailsUpdate
   boxQuantity?: number
+  /** مدخلات الحاسبة الاختيارية (تُرسل مع boxQuantity). */
+  boxCalculator?: BoxCalculatorDraftInput | null
   inspectionRequested?: boolean
   extraComponentCodes?: string[]
   temporaryStorage?: DraftStorageUpdate
@@ -251,7 +258,7 @@ export interface CustomerTimelineEvent {
   fromStatus?: OrderStatus
 }
 
-/** Retained for the unused local-only fixtures and old box-contents components. */
+/** Retained for the unused local-only order fixture. */
 export interface Order {
   id: string
   status: string
@@ -263,5 +270,7 @@ export interface Order {
   currentStage?: number
 }
 
+/** Retained for the unused legacy mock fixture. */
 export interface BoxItem { id: number; name: string }
+
 export type OrderTab = 'all' | 'drafts'
