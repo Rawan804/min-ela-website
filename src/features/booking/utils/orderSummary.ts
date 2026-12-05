@@ -33,10 +33,12 @@ export function buildSummary(service: ServiceId, d: BookingData): SummaryRow[] {
   const hasBoxes = service === 'boxes' || service === 'boxes-move'
   if (hasBoxes) {
     rows.push({ label: 'عدد الصناديق', value: toArabicDigits(d.boxCount) })
-    rows.push({ label: 'عنوان استلام الصناديق', value: place(d.boxAddresses.delivery) })
-    rows.push({ label: 'عنوان إرجاع الصناديق', value: place(d.boxAddresses.return) })
-    rows.push({ label: 'موعد الاستلام', value: formatSlot(d.boxSchedule.delivery) })
-    rows.push({ label: 'موعد الإرجاع', value: formatSlot(d.boxSchedule.return) })
+    if (service === 'boxes') {
+      rows.push({ label: 'عنوان استلام الصناديق', value: place(d.boxAddresses.delivery) })
+      rows.push({ label: 'عنوان إرجاع الصناديق', value: place(d.boxAddresses.return) })
+      rows.push({ label: 'موعد الاستلام', value: formatSlot(d.boxSchedule.delivery) })
+      rows.push({ label: 'موعد الإرجاع', value: formatSlot(d.boxSchedule.return) })
+    }
   }
   if (service === 'full' && d.selectedPackage) {
     rows.push({ label: 'الباقة المختارة', value: d.selectedPackage.name })

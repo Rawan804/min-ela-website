@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
-import type { CalculatorDensity, OrderConfirmation, OrderDetail, PackagePropertyCategory, QuoteView, Window } from '../api/booking.api.types'
+import type { CalculatorDensity, PackagePropertyCategory, Window } from '../api/booking.api.types'
+import type { Quote, QuotedOrderRef } from '../../orders/types/quote.types'
 
 export type ServiceId = 'boxes' | 'boxes-move' | 'furniture' | 'full'
 export type BoxCountMode = 'manual' | 'calculator'
@@ -56,14 +57,12 @@ export interface BookingData {
   inspection: InspectionDraft
 }
 
+/** حالة طلب عرض السعر في شاشة المراجعة. `quoted` تحمل العرض الحقيقي القادم من الباك (POST /v1/orders/{orderId}/quotes). */
 export type QuoteState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'unsupported'; message: string }
   | { status: 'error'; message: string }
-  | { status: 'assessment'; order: OrderDetail; message: string }
-  | { status: 'quoted'; order: OrderDetail; quote: QuoteView }
-  | { status: 'accepted'; confirmation: OrderConfirmation }
-  | { status: 'rejected' }
+  | { status: 'quoted'; order: QuotedOrderRef; quote: Quote }
 
 export type StepId = 'quantity' | 'addresses' | 'schedule' | 'route' | 'storage' | 'sizeMode' | 'package' | 'property' | 'inspection' | 'review'

@@ -95,7 +95,7 @@ const inspection: StepDef = {
 /** Order of reveal per service. Each step appears only after the previous one is confirmed and valid. */
 export const FLOWS: Record<ServiceId, StepDef[]> = {
   boxes: [quantity, boxAddresses, boxSchedule, storage('نحفظ صناديقك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
-  'boxes-move': [quantity, boxAddresses, boxSchedule, route(true), storage('نحفظ صناديقك وأغراضك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
+  'boxes-move': [quantity, route(true), storage('نحفظ صناديقك وأغراضك في مساحة آمنة حتى يصبح مكانك الجديد جاهزًا.'), review],
   furniture: [sizeMode, furnitureRoute, storage('نحفظ أثاثك في مساحة آمنة حتى يحين موعد الوصول إلى مكانك الجديد.'), review],
   full: [pkg, property, route(false), inspection, review],
 }

@@ -1,20 +1,9 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react'
-import type { OrderStatus, OrderSummary } from '../types/order.types'
+import { Link } from 'react-router-dom'
+import type { OrderSummary } from '../types/order.types'
+import { ORDER_STATUS_LABELS } from '../utils/orderLabels'
 import { toArabicDigits } from '../../booking/utils/bookingSchedule'
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  DRAFT: 'مسودة',
-  AWAITING_INSPECTION: 'بانتظار المعاينة',
-  AWAITING_APPROVAL: 'بانتظار موافقتك',
-  CONFIRMED: 'مؤكد',
-  SCHEDULED: 'مجدول',
-  IN_PROGRESS: 'قيد التنفيذ',
-  RETURN_INSPECTION: 'فحص الصناديق',
-  COMPLETED: 'مكتمل',
-  CLOSED: 'مغلق',
-  CANCELLED: 'ملغى',
-}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('ar-SY-u-nu-arab', {
@@ -51,7 +40,7 @@ export default function OrderCard({ order, serviceName, onResume, onDelete, onRe
           <p className="mt-2 text-base font-bold text-coral">{serviceName}</p>
         </div>
         <span className={`rounded-full px-4 py-1.5 text-sm font-bold ${isDraft ? 'bg-sand text-navy' : 'bg-teal/25 text-navy'}`}>
-          {STATUS_LABELS[order.status]}
+          {ORDER_STATUS_LABELS[order.status] ?? order.status}
         </span>
       </div>
       <dl className="mt-4 grid gap-3 rounded-2xl bg-cream/70 p-4 text-sm sm:grid-cols-3">
@@ -72,7 +61,11 @@ export default function OrderCard({ order, serviceName, onResume, onDelete, onRe
           </button>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-navy/60">تفاصيل هذا الطلب ستتوفر هنا قريباً.</p>
+        <div className="mt-4">
+          <Link to={`/orders/${encodeURIComponent(order.id)}`} className="btn-coral inline-flex gap-2">
+            متابعة الطلب <ArrowLeft size={16} aria-hidden="true" />
+          </Link>
+        </div>
       )}
     </motion.article>
   )

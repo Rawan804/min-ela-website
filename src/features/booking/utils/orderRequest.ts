@@ -7,7 +7,7 @@ export interface AddressSlot { key: string; draft: AddressDraft }
 export function collectAddresses(service: ServiceId, d: BookingData): AddressSlot[] {
   switch (service) {
     case 'boxes': return [{ key: 'delivery', draft: d.boxAddresses.delivery }, { key: 'return', draft: d.boxAddresses.return }]
-    case 'boxes-move': return [{ key: 'delivery', draft: d.boxAddresses.delivery }, { key: 'return', draft: d.boxAddresses.return }, { key: 'origin', draft: d.route.origin }, { key: 'destination', draft: d.route.destination }]
+    case 'boxes-move': return [{ key: 'origin', draft: d.route.origin }, { key: 'destination', draft: d.route.destination }]
     case 'furniture': case 'full': return [{ key: 'origin', draft: d.route.origin }, { key: 'destination', draft: d.route.destination }]
   }
 }
@@ -41,7 +41,7 @@ export function buildOrderRequest(service: ServiceId, serviceId: number, d: Book
     case 'boxes':
       return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'delivery', d.boxSchedule.delivery.window), stop('BOX_RETURN_PICKUP', 'return', d.boxSchedule.return.window)] }
     case 'boxes-move':
-      return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'delivery', d.boxSchedule.delivery.window), stop('BOX_RETURN_PICKUP', 'return', d.boxSchedule.return.window), stop('PICKUP', 'origin', d.moveSlot.window), stop('DROPOFF', 'destination')] }
+      return { ...base, boxDetails: { quantity: d.boxCount }, stops: [stop('BOX_DELIVERY', 'origin'), stop('BOX_RETURN_PICKUP', 'destination'), stop('PICKUP', 'origin', d.moveSlot.window), stop('DROPOFF', 'destination')] }
     case 'furniture': {
       const known = d.sizeMode === 'known'
       return { ...base, ...(storageNote ? { customerNotes: storageNote } : {}),

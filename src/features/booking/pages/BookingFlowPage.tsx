@@ -184,7 +184,7 @@ function BookingFlow({ service, draftId }: { service: ServiceId; draftId?: strin
                 continueLabel={step.continueLabel?.(data)}
                 isSaving={draftSession.isSaving}
                 onContinue={step === last && !step.noContinue ? () => continueAndSave(step) : undefined}>
-                <StepBody id={step.id} service={service} />
+                <StepBody id={step.id} service={service} draft={draftSession} />
               </BookingStepSection>
             ))}
           </div>

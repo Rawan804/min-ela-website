@@ -187,6 +187,70 @@ export interface OrdersQuery {
   serviceId?: number
 }
 
+/* ---------- GET /v1/orders/{orderId} : الاستجابة تختلف حسب الحالة (Swagger: oneOf) ---------- */
+
+/** OrderStopResponseDto: توقف محفوظ لطلب غير مسودة (بدون `applicable`). */
+export interface OrderStop {
+  addressId: string | null
+  snapshot: DraftAddressSnapshot
+  stopType: DraftStop['stopType']
+  sequenceNo: number
+  window: OrderWindow | null
+  contactName: string | null
+  contactPhone: string | null
+}
+
+/** OrderRequestDetailsResponseDto: التفاصيل المحفوظة للطلب بعد خروجه من DRAFT. لا يوجد `requirements`. */
+export interface OrderRequestDetails {
+  customerNotes: string | null
+  boxQuantity: number | null
+  propertyDetails: { areaM2: number | null; roomsCount: number | null } | null
+  tripCount: number | null
+  inspectionRequested: boolean | null
+  extraComponentCodes: string[]
+  temporaryStorage: DraftStorage
+  pendingWindows?: DraftWindows
+  pendingContacts?: DraftContacts
+}
+
+/** OrderMilestonesResponseDto: كل الحقول موجودة دائماً وقد تكون null. */
+export interface OrderMilestones {
+  confirmedAt: string | null
+  completedAt: string | null
+  closedAt: string | null
+  cancelledAt: string | null
+  storageCompletedAt: string | null
+}
+
+/** OrderDetailsResponseDto: تفاصيل طلب غير مسودة. المبالغ والعروض تأتي من Quotes API وليس من هنا. */
+export interface OrderDetails extends OrderSummary {
+  stops: OrderStop[]
+  requestDetails: OrderRequestDetails
+  milestones: OrderMilestones
+  /** فارغة حتى تُربط سياسات دورة حياة الطلب في الباك (Swagger). */
+  allowedActions: string[]
+}
+
+/** نتيجة GET /v1/orders/{orderId}: DraftDetails عند DRAFT وإلا OrderDetails. */
+export type OrderDetailsResult = DraftDetails | OrderDetails
+
+export const isDraftDetails = (details: OrderDetailsResult): details is DraftDetails => details.status === 'DRAFT'
+export const isOrderDetails = (details: OrderDetailsResult): details is OrderDetails => details.status !== 'DRAFT'
+
+/* ---------- GET /v1/orders/{orderId}/timeline ---------- */
+
+export type CustomerTimelineEventType = 'ORDER_CREATED' | 'STATUS_CHANGED' | 'STORAGE_COMPLETED'
+
+/** `eventType` و`occurredAt` دائماً موجودان؛ `status` و`fromStatus` حسب نوع الحدث. */
+export interface CustomerTimelineEvent {
+  eventType: CustomerTimelineEventType
+  occurredAt: string
+  /** الحالة الأولية أو الناتجة؛ غائبة في STORAGE_COMPLETED. */
+  status?: OrderStatus
+  /** الحالة السابقة؛ موجودة فقط في STATUS_CHANGED. */
+  fromStatus?: OrderStatus
+}
+
 /** Retained for the unused local-only fixtures and old box-contents components. */
 export interface Order {
   id: string

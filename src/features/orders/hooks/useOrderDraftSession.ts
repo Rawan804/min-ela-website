@@ -220,3 +220,6 @@ export function useOrderDraftSession(serviceId: number | undefined, service: Ser
     clearError: () => setError(null),
   }
 }
+
+/** شكل قيمة الـ hook؛ تمرّره صفحة الحجز لخطوة المراجعة كي تطلب عرض السعر على نفس المسودة. */
+export type DraftSession = ReturnType<typeof useOrderDraftSession>

@@ -1,6 +1,8 @@
 import { axiosClient } from '../../../shared/services/axiosClient'
 import type {
+  CustomerTimelineEvent,
   DraftDetails,
+  OrderDetailsResult,
   OrderSummary,
   OrdersQuery,
   PaginatedOrders,
@@ -8,11 +10,13 @@ import type {
   UpdateDraftInput,
   UpdateDraftResponse,
 } from '../types/order.types'
+import { isDraftDetails } from '../types/order.types'
+import type { Quote, QuoteRejectInput, QuotesQuery } from '../types/quote.types'
 
 const V1 = '/v1'
 
 // مفتاح جديد لكل عملية. مرّريه من برّا إذا بدك تعيدي نفس العملية بنفس المفتاح.
-const newIdempotencyKey = () => crypto.randomUUID()
+export const newIdempotencyKey = () => crypto.randomUUID()
 
 const idem = (key?: string) => ({
   'Idempotency-Key': key ?? newIdempotencyKey(),
@@ -32,8 +36,64 @@ export async function startDraft(serviceId: number, idempotencyKey?: string): Pr
   return response.data
 }
 
+/** GET /v1/orders/{orderId}: DraftDetailsResponseDto عند DRAFT وإلا OrderDetailsResponseDto (راجع isDraftDetails). */
+export async function fetchOrderDetails(orderId: string): Promise<OrderDetailsResult> {
+  const response = await axiosClient.get<OrderDetailsResult>(`${V1}/orders/${encodeURIComponent(orderId)}`)
+  return response.data
+}
+
+/** يُرمى عندما يُطلب تحرير طلب خرج من حالة DRAFT (مثلاً بعد إصدار عرض سعر). رسالته عربية جاهزة للعرض. */
+export class OrderNotDraftError extends Error {
+  constructor(public orderId: string) {
+    super('لم يعد هذا الطلب مسودة قابلة للتعديل. يمكنك متابعته من صفحة طلباتي.')
+    this.name = 'OrderNotDraftError'
+  }
+}
+
+/** شاشة المسودة: تبقى على شكل DraftDetails القديم، وترفض أي استجابة لطلب خرج من DRAFT بدل أن تنهار عند قراءة `requirements`. */
 export async function fetchDraft(orderId: string): Promise<DraftDetails> {
-  const response = await axiosClient.get<DraftDetails>(`${V1}/orders/${encodeURIComponent(orderId)}`)
+  const details = await fetchOrderDetails(orderId)
+  if (!isDraftDetails(details)) throw new OrderNotDraftError(orderId)
+  return details
+}
+
+/** GET /v1/orders/{orderId}/timeline: مصفوفة أحداث مرتبة زمنياً من الباك. */
+export async function fetchOrderTimeline(orderId: string): Promise<CustomerTimelineEvent[]> {
+  const response = await axiosClient.get<CustomerTimelineEvent[]>(`${V1}/orders/${encodeURIComponent(orderId)}/timeline`)
+  return response.data
+}
+
+/**
+ * POST /v1/orders/{orderId}/quotes: الـ Body هو expectedVersion فقط (لا سعر ولا ضريبة من الواجهة).
+ * Idempotency-Key مطلوب: مرّر نفس المفتاح فقط عند إعادة محاولة نفس الطلب.
+ */
+export async function requestOrderQuote(orderId: string, expectedVersion: number, idempotencyKey?: string): Promise<Quote> {
+  const response = await axiosClient.post<Quote>(
+    `${V1}/orders/${encodeURIComponent(orderId)}/quotes`,
+    { expectedVersion },
+    { headers: idem(idempotencyKey) },
+  )
+  return response.data
+}
+
+/** GET /v1/orders/{orderId}/quotes: Array مباشرة (وليس Page Envelope)، الأحدث أولاً، وقد تكون فارغة. */
+export async function fetchOrderQuotes(orderId: string, query: QuotesQuery = {}): Promise<Quote[]> {
+  const response = await axiosClient.get<Quote[]>(`${V1}/orders/${encodeURIComponent(orderId)}/quotes`, { params: query })
+  return response.data
+}
+
+/** GET /v1/orders/{orderId}/quotes/{quoteId} */
+export async function fetchOrderQuote(orderId: string, quoteId: string): Promise<Quote> {
+  const response = await axiosClient.get<Quote>(`${V1}/orders/${encodeURIComponent(orderId)}/quotes/${encodeURIComponent(quoteId)}`)
+  return response.data
+}
+
+/** POST /v1/orders/{orderId}/quotes/{quoteId}/reject: يغيّر حالة العرض فقط؛ لا يلغي الطلب ولا يزيد نسخته. */
+export async function rejectOrderQuote(orderId: string, quoteId: string, input: QuoteRejectInput): Promise<Quote> {
+  const response = await axiosClient.post<Quote>(
+    `${V1}/orders/${encodeURIComponent(orderId)}/quotes/${encodeURIComponent(quoteId)}/reject`,
+    input,
+  )
   return response.data
 }
 

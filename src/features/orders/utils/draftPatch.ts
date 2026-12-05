@@ -17,9 +17,7 @@ function addCalendarDays(date: string, days: number) {
 }
 
 function storageDates(service: ServiceId, data: BookingData) {
-  const anchor = service === 'boxes' || service === 'boxes-move'
-    ? data.boxSchedule.return.window
-    : data.moveSlot.window
+  const anchor = service === 'boxes' ? data.boxSchedule.return.window : data.moveSlot.window
   if (!anchor || data.storage.days < 1) return {}
   const storageStartDate = anchor.endAt.slice(0, 10)
   return {
@@ -51,7 +49,7 @@ export async function buildDraftPatch(
   }
 
   const addressUpdates: DraftAddressesUpdate = {}
-  if (service === 'boxes' || service === 'boxes-move') {
+  if (service === 'boxes') {
     const boxDeliveryAddressId = await ensureAddressId(data.boxAddresses.delivery, 'استلام الصناديق', ensureId)
     const boxReturnAddressId = await ensureAddressId(data.boxAddresses.return, 'إرجاع الصناديق', ensureId)
     if (boxDeliveryAddressId) addressUpdates.boxDeliveryAddressId = boxDeliveryAddressId
@@ -62,15 +60,23 @@ export async function buildDraftPatch(
     const destinationAddressId = await ensureAddressId(data.route.destination, 'عنوان الوجهة', ensureId)
     if (originAddressId) addressUpdates.originAddressId = originAddressId
     if (destinationAddressId) addressUpdates.destinationAddressId = destinationAddressId
+    if (service === 'boxes-move') {
+      if (originAddressId) addressUpdates.boxDeliveryAddressId = originAddressId
+      if (destinationAddressId) addressUpdates.boxReturnAddressId = destinationAddressId
+    }
   }
   if (Object.keys(addressUpdates).length) patch.addresses = addressUpdates
 
   const windows: DraftWindows = {}
-  if (service === 'boxes' || service === 'boxes-move') {
+  if (service === 'boxes') {
     const boxDelivery = slotWindow(data.boxSchedule.delivery)
     const boxReturn = slotWindow(data.boxSchedule.return)
     if (boxDelivery) windows.boxDelivery = boxDelivery
     if (boxReturn) windows.boxReturn = boxReturn
+  }
+  if (service === 'boxes-move') {
+    windows.boxDelivery = null
+    windows.boxReturn = null
   }
   if (service === 'boxes-move' || service === 'full' || (service === 'furniture' && data.sizeMode === 'known')) {
     const moving = slotWindow(data.moveSlot)
