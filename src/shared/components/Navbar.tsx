@@ -87,7 +87,6 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link to="/orders" onClick={() => setOpen(false)}>طلباتي</Link>
           {auth.isReady && !isLoggingOut && (auth.isAuthenticated ? (
             <button type="button" className="self-start font-bold" onClick={() => void handleLogout()}>
               تسجيل الخروج

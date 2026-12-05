@@ -58,7 +58,7 @@ export default function HeroSection() {
           alt="فريق من إلى ينقل الصناديق أمام المنزل"
           className="hero-image absolute inset-0 h-full w-full object-cover"
           style={{
-            objectPosition: 'center center',
+            objectPosition: '56% center',
             clipPath: 'polygon(0 0, 72% 0, 100% 100%, 0 100%)',
           }}
           initial={reduceMotion ? false : { opacity: 0, x: -28, scale: 1.035 }}

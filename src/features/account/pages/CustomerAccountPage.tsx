@@ -399,9 +399,9 @@ export default function CustomerAccountPage() {
       </div>
       <AddressBook />
       <section className="acc-card">
-        <h2 className="acc-card__title">الطلبات والعروض</h2>
-        <p className="acc-card__sub">نسخة الـBackend الحالية لا تتضمن API للطلبات أو عروض الأسعار أو الفواتير أو الضمان. يمكنك استعراض لوحة محلية تجريبية دون إرسال بيانات إلى الخادم.</p>
-        <Link to="/account?demo=orders" className="btn-light mt-4 inline-flex">عرض لوحة الطلبات التجريبية</Link>
+        <h2 className="acc-card__title">طلباتي</h2>
+        <p className="acc-card__sub">تابع طلباتك وعروض الأسعار من صفحة طلباتي.</p>
+        <Link to="/orders" className="btn-light mt-4 inline-flex">عرض طلباتي</Link>
       </section>
     </div>
   )
